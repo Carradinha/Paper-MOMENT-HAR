@@ -6,6 +6,20 @@
 \usepackage[authoryear]{natbib}
 \usepackage[expansion=false]{microtype}
 \usepackage{newunicodechar}
+
+%% The CAS class typesets figures, tables, captions and the page header and
+%% footer in sans serif (\sffamily). Use the main text font everywhere.
+\let\sffamily\rmfamily
+
+%% The class sets fleqn (left-aligned equations). Centre them in the column.
+\makeatletter
+\@fleqnfalse
+\makeatother
+
+%% Hyperlinks colors
+\definecolor{linkblue}{RGB}{0,128,172}
+\hypersetup{linkcolor=linkblue, citecolor=linkblue, urlcolor=linkblue, filecolor=linkblue, menucolor=linkblue}
+
 \newunicodechar{·}{\ensuremath{\cdot}}
 \newunicodechar{−}{\ensuremath{-}}
 \newunicodechar{°}{\ensuremath{^{\circ}}}
@@ -19,7 +33,7 @@
 \def\textpagefraction{.001}
 
 \shorttitle{MOMENT-HAR: adapting MOMENT for HAR and clinical MSK gait classification}
-\shortauthors{D. Carradinha et al.}
+\shortauthors{D. Carradinha, et al.}
 
 \title[mode = title]{MOMENT-HAR: Adapting the MOMENT Time-Series Foundation Model for Human Activity Recognition and Clinical Musculoskeletal Gait Classification}
 
@@ -27,9 +41,14 @@
 %% TODO: complete the author list, affiliations, ORCIDs and corresponding author.
 \author[1,2]{Daniel Carradinha}[orcid=0009-0008-6285-0576]
 \cormark[1]
-\ead{daniel.carradinha@aicos.fraunhofer.com}
+\ead{daniel.carradinha@aicos.fraunhofer.pt}
 
-\author[2]{Co-author Name}
+%%%
+\author[2]{Ricardo Santos}[orcid=0000-0002-4478-2476]
+%\cormark[2]
+%\ead{ricardo.santos@aicos.fraunhofer.pt}
+%%%
+\author[1,2]{Hugo Gamboa}[orcid=0000-0002-4022-7424]
 
 \affiliation[1]{organization={NOVA University Lisbon},
     city={Lisbon},
@@ -40,16 +59,17 @@
 \cortext[1]{Corresponding author}
 
 \begin{abstract}
-Musculoskeletal (MSK) disorders are a leading cause of disability worldwide. Their chronic nature highlights the need for continuous movement monitoring rather than sporadic, subjective assessment. Inertial measurement units (IMUs) in smartphones and wearables offer a scalable, non-invasive solution for continuous real-world monitoring, supporting human activity recognition (HAR), gait analysis and other digital biomarkers. Labeled movement data, however, is scarce and costly, especially in clinical populations. Self-supervised learning and foundation models (FMs) offer a solution by learning transferable representations from unlabeled data, but their value for HAR and clinical transfer is underexplored. This paper investigates how MOMENT, a general-purpose time-series FM, can be adapted to multi-sensor HAR and MSK gait classification. Two mismatches with inertial data are addressed, namely instance normalization that removes the gravity-related mean, and the absence of cross-channel modeling. The resulting model, MOMENT-HAR, is compared under a matched protocol with two baselines, the accelerometer-specific self-supervised model SelfPAB and a Random Forest on hand-crafted features. On the AICOS-HAR dataset, MOMENT-HAR reaches 63.6\% Macro F1 with accelerometer data and 81.6\% using all sensors, against 59.6\% and 59.1\% for SelfPAB, while the Random Forest leads on accelerometer data (67.9\%) and ties using all sensors (81.7\%). Its representations transfer to two clinical gait datasets (97.7\% and 99.8\%) and, after fine-tuning, outperform classical baselines on 12 of 15 public HAR datasets, although zero-shot performance is weak. These results show that general-purpose time-series FMs can provide a transferable basis for inertial MSK monitoring.
+Musculoskeletal (MSK) disorders are a leading cause of disability worldwide and carry a major economic burden. Their chronic, progressive nature calls for objective, continuous movement monitoring to complement sporadic, subjective clinical assessment. Inertial measurement units (IMUs) in smartphones and wearables offer a scalable, non-invasive solution for real-world monitoring, supporting human activity recognition (HAR), gait analysis and other digital biomarkers. Labeled movement data, however, are scarce and costly, especially in clinical populations. Self-supervised learning and foundation models (FMs) offer a solution by learning transferable representations from unlabeled data, but their value for HAR and clinical transfer is underexplored. This paper proposes MOMENT-HAR, an adaptation of the general-purpose time-series foundation model (TSFM) MOMENT to multi-sensor HAR and MSK gait classification. To better suit inertial data, MOMENT-HAR preserves the gravity-related mean that instance normalization would otherwise remove, and adds the cross-channel modeling that the original model lacks. MOMENT-HAR is compared under a matched protocol with two baselines, an accelerometer-specific self-supervised model (SelfPAB) and a random forest (RF) on hand-crafted features. On the open AICOS-HAR dataset, MOMENT-HAR reaches 63.6\% Macro F1 with accelerometer data and 81.6\% using all sensors, against 59.6\% and 59.1\% respectively for SelfPAB, while the RF leads on accelerometer data (67.9\%) and ties using all sensors (81.7\%). MOMENT-HAR's representations transfer to two clinical gait datasets (97.7\% and 99.8\%) and, after fine-tuning, outperform classical baselines on 12 of 15 HAR datasets, although zero-shot performance is weak. These results show that general-purpose TSFMs can provide a transferable basis for inertial MSK monitoring.
 \end{abstract}
 
-%% EAAI asks for 3 to 5 highlights, each at most 85 characters.
-%% TODO: write them and uncomment.
-% \begin{highlights}
-% \item
-% \item
-% \item
-% \end{highlights}
+%% EAAI asks for 3 to 5 highlights, each at most 85 characters (incl. spaces).
+\begin{highlights}
+\item MOMENT-HAR adapts MOMENT for multi-sensor HAR and clinical MSK gait classification
+\item Adaptations preserve the gravity-related mean and introduce cross-channel modeling
+\item Sensor masking allows the model to train and predict with missing sensor modalities
+\item MOMENT-HAR beats SelfPAB on AICOS-HAR and classical ML on 12 of 15 HAR datasets
+\item Representations transfer to two clinical gait datasets (97.7\% and 99.8\% Macro F1)
+\end{highlights}
 
 \begin{keywords}
 Foundation models \sep
@@ -64,16 +84,16 @@ Transfer learning
 
 \section{Introduction}\label{sec:1}
 
-MSK disorders are the second most common cause of disability worldwide \citep{Sebbag2019}. The same study shows that the disability-adjusted life years (DALYs) attributable to them rose from 80.2 million in 2000 to 107.9 million in 2015. Beyond physical impairment, MSK conditions impose substantial psychosocial and economic costs \citep{Woolf2000}, yet remain underestimated by healthcare systems owing to their low fatality rates. Because many degenerative MSK conditions progress irreversibly, objective and continuous monitoring is needed to complement sporadic, subjective clinical assessment. Inertial measurement units (IMUs) embedded in smartphones and wearables offer a scalable, non-invasive solution for continuous real-world monitoring, enabling large-scale human activity recognition (HAR), gait analysis and the discovery of other digital biomarkers relevant to MSK health \citep{Rose2022}.
+Musculoskeletal (MSK) disorders are the second most common cause of disability worldwide, and the disability-adjusted life years attributable to them rose from 80.2 million in 2000 to 107.9 million in 2015 \citep{Sebbag2019}. Beyond physical impairment, MSK conditions impose substantial psychosocial and economic costs \citep{Woolf2000}, yet remain underestimated by healthcare systems owing to their low fatality rates. Because many degenerative MSK conditions progress irreversibly, objective and continuous monitoring is needed to complement sporadic, subjective clinical assessment. Inertial measurement units (IMUs) embedded in smartphones and wearables offer a scalable, non-invasive solution for continuous real-world monitoring, enabling large-scale human activity recognition (HAR), gait analysis and the discovery of other digital biomarkers relevant to MSK health \citep{Rose2022}.
 
-The growing availability of wearable sensor data has coincided with the rapid adoption of machine learning (ML) in healthcare, motivating approaches that learn directly from large-scale, real-world time-series. Transformer-based foundation models (FMs), pre-trained on massive amounts of largely unlabeled data, have shown strong adaptability across heterogeneous domains and tasks \citep{Schneider2024}, but their application to biomedical and MSK-specific inertial sensing remains limited relative to other fields. Self-supervised learning (SSL) applied specifically to wearable accelerometer data, as in SelfPAB \citep{LogacjovHerland2024} and ssl-wearables \citep{Yuan2024}, has already demonstrated that domain-specific pre-training yields transferable representations that improve downstream HAR and clinically relevant mobility assessment. What remains less clear is whether a general-purpose, domain-agnostic time-series FM, not designed for inertial signals, can match or exceed both domain-specific baselines and classical ML approaches once adapted, and whether its representations transfer to clinical MSK classification tasks.
+The growing availability of wearable sensor data has coincided with the rapid adoption of machine learning (ML) in healthcare. Early inertial HAR systems relied on classical ML models trained on hand-crafted features, and deep learning then made it possible to learn end-to-end representations directly from large-scale, real-world time-series \citep{AlKharji2023}. Among deep architectures, Transformers capture long-range temporal dependencies particularly well \citep{DirgovaLuptakova2022}, and Transformer-based foundation models (FMs), pre-trained on massive amounts of mostly unlabeled data, have shown strong adaptability across heterogeneous domains and tasks \citep{Schneider2024}, but their application to biomedical and MSK-specific inertial sensing remains limited relative to other fields. Self-supervised learning (SSL) leverages large unlabeled datasets during pre-training to learn fundamental data patterns. Early research applying this paradigm to wearable data, as in SelfPAB \citep{LogacjovHerland2024} and ssl-wearables \citep{Yuan2024}, has already demonstrated that domain-specific pre-training yields transferable representations that improve downstream HAR and clinically relevant mobility assessment. What remains less clear is whether a general-purpose, domain-agnostic time-series foundation model (TSFM), not designed for inertial signals, can match or exceed both domain-specific baselines and classical ML approaches once adapted, and whether its representations transfer to clinical MSK classification tasks.
 
-This paper investigates this question using MOMENT \citep{Goswami2024}, a family of general-purpose time-series FMs pre-trained on heterogeneous public time-series collected for forecasting, anomaly detection, imputation and classification. The adapted model, referred to as MOMENT-HAR, is benchmarked against SelfPAB and its single-sensor variant MonoSelfPAB \citep{Logacjov2024}, both pre-trained specifically on large-scale accelerometer data, and against classical ML on hand-crafted features, in both the accelerometer-only and all-sensors settings. We identify and address two structural mismatches between MOMENT's original design and sensor-based HAR. First, on accelerometer data MOMENT's reversible instance normalization (RevIN) removes each window's per-channel mean, which encodes gravity orientation, a valuable cue for separating static postures such as sitting, standing and lying down. Second, MOMENT processes each input channel independently, with no mechanism for modeling correlations across accelerometer axes or across sensor modalities, although such correlations are often essential for distinguishing activities. MOMENT-HAR recovers the gravity cue through a selective RevIN normalization scheme and gravity tokens, and models cross-channel structure through a cross-Cannel Attention Wrapper inserted at intervals within the pre-trained Transformer encoder, which is compared against two alternative cross-channel attention designs adapted from the time-series literature.
+This paper investigates this question using MOMENT \citep{Goswami2024}, a family of general-purpose TSFMs pre-trained on heterogeneous public time-series collected for forecasting, anomaly detection, imputation and classification. The adapted model, referred to as MOMENT-HAR, is benchmarked against SelfPAB and its single-sensor variant MonoSelfPAB \citep{Logacjov2024}, both pre-trained specifically on large-scale accelerometer data, and against classical ML on hand-crafted features, in both the accelerometer-only and all-sensors settings. We identify and address two structural mismatches between MOMENT's original design and sensor-based HAR. First, on accelerometer data MOMENT's reversible instance normalization (RevIN) removes each window's per-channel mean, which encodes gravity orientation, a valuable cue for separating static postures such as sitting, standing and lying down. Second, MOMENT processes each input channel independently, with no mechanism for modeling correlations across accelerometer axes or across sensor modalities, although such correlations are often essential for distinguishing activities. MOMENT-HAR recovers the gravity cue through a selective RevIN normalization scheme and gravity tokens, and models cross-channel structure through a Channel Attention Wrapper inserted at intervals within the pre-trained Transformer encoder, which is compared against two alternative cross-channel attention designs adapted from the time-series literature.
 
 The contributions of this work are summarized below.
 
 \begin{itemize}
-\item MOMENT-HAR, an adaptation of MOMENT to inertial HAR through selective RevIN, gravity tokens and Channel Attention Wrapper.
+\item MOMENT-HAR, an adaptation of MOMENT to inertial HAR through selective RevIN, gravity tokens and a Channel Attention Wrapper.
 \item A comparison of three cross-channel attention strategies for channel-independent, patch-based time-series Transformers.
 \item A sensor-masking and aggregation scheme that handles a variable number of available sensors.
 \item A comparison of MOMENT-HAR with SelfPAB and a classical ML baseline, under the same conditions.
@@ -84,32 +104,32 @@ The remainder of this paper is organized as follows. Section~\ref{sec:2} reviews
 
 \section{Related Work}\label{sec:2}
 
-HAR using wearable inertial data has moved from classical ML on hand-crafted features, using architectures such as random forest, support vector machine and k-nearest neighbors, towards deep learning models that learn spatial and temporal patterns end to end \citep{AlKharji2023}. Deep learning models overtake classical ones as the volume of training data grows \citep{Hou2020}, and Transformer architectures now capture long-range temporal dependencies more effectively than convolutional and recurrent networks \citep{DirgovaLuptakova2022,Shavit2021}.
+HAR using wearable inertial data has moved from classical ML on hand-crafted features, using models such as random forest (RF), support vector machine (SVM) and k-nearest neighbors (KNN), towards deep learning models that learn spatial and temporal patterns end to end \citep{AlKharji2023}. Deep learning models overtake classical ones as the volume of training data grows \citep{Hou2020}, and Transformer architectures now capture long-range temporal dependencies more effectively than convolutional and recurrent networks \citep{DirgovaLuptakova2022,Shavit2021}.
 
-This progress depends on large labeled datasets, which has made SSL a central strategy for inertial data. Contrastive methods such as CSSHAR \citep{Khaertdinov2021} and ColloSSL \citep{Jain2022} learn discriminative embeddings, whereas generative methods based on masked reconstruction scale better, from LIMU-BERT \citep{Xu2021} to a masked autoencoder trained on over 700,000 person-days of accelerometer data \citep{Yuan2024}. SelfPAB \citep{LogacjovHerland2024} reconstructs masked spectrograms of accelerometer signals with a Transformer encoder pre-trained on recordings from the large HUNT4 population cohort \citep{Asvold2023}, and its single-sensor variant MonoSelfPAB \citep{Logacjov2024} supports deployment with a single device. Sensor heterogeneity has also been addressed architecturally by dynamically weighting sensor streams in HART \citep{Ek2023}, and through the data, by optimizing pre-training mixtures in HAR-DoReMi \citep{Ban2025}.
+This progress has relied heavily on large labeled datasets, which are costly to collect, and SSL has therefore become a central strategy for inertial data. Contrastive methods such as CSSHAR \citep{Khaertdinov2021} and ColloSSL \citep{Jain2022} learn discriminative embeddings, whereas generative methods based on masked reconstruction scale better, from LIMU-BERT \citep{Xu2021} to a masked autoencoder trained on over 700,000 person-days of accelerometer data \citep{Yuan2024}. SelfPAB \citep{LogacjovHerland2024} reconstructs masked spectrograms of accelerometer signals with a Transformer encoder pre-trained on recordings from the large HUNT4 population cohort \citep{Asvold2023}, and its single-sensor variant MonoSelfPAB \citep{Logacjov2024} supports deployment with a single device. Sensor heterogeneity has also been addressed architecturally by dynamically weighting sensor streams in HART \citep{Ek2023}, and through the data, by optimizing pre-training mixtures in HAR-DoReMi \citep{Ban2025}.
 
-In clinical MSK contexts, the focus shifts from generic activities to pathological movement. Reported results are often strong but come from small, homogeneous, single-protocol cohorts. \citet{Tan2021} reached 85.0\% accuracy in recognizing the activities of people with knee osteoarthritis (OA) with a hierarchy of convolutional neural networks (CNNs) applied to thigh and shank IMUs, and \citet{AminChoudhury2025} reported 99.0\% accuracy for the activities of individuals with knee abnormalities with a lightweight hybrid ConvLSTM network. For occupational lifting, an LSTM detector combined with a DeepConvLSTM-based risk classifier on six body-worn IMUs achieved a 98.0\% F1-score \citep{Thomas2022}, and a random forest ensemble reached 95\% accuracy in recognizing the activities and postural transitions of rheumatoid arthritis (RA) patients from a single lower-back accelerometer \citep{AndreuPerez2017}. Wearable gait analysis has also been used to estimate biomechanical gait variables after total knee arthroplasty, through hierarchical linear regression on inertial gait features \citep{Youn2018}, and stepwise regression has shown that thigh and shank angular velocities reflect dynamic knee loading after anterior cruciate ligament (ACL) reconstruction \citep{Pratt2018}. Most of these clinical studies rely on classical ML or on convolutional and recurrent networks trained from scratch on a single cohort, a step behind the SSL and Transformer-based approaches that remain underexplored in this setting.
+In clinical MSK contexts, the focus shifts from generic activities to pathological movement. Reported results are often strong but come from small, homogeneous, single-protocol cohorts. \citet{Tan2021} reached 85.0\% accuracy in recognizing the activities of people with knee osteoarthritis (OA) with a hierarchy of convolutional neural networks (CNNs) applied to thigh and shank IMUs, and \citet{AminChoudhury2025} reported 99.0\% accuracy for the activities of individuals with knee abnormalities with a lightweight hybrid ConvLSTM network. For occupational lifting, an LSTM detector combined with a DeepConvLSTM-based risk classifier on six body-worn IMUs achieved a 98.0\% F1-score \citep{Thomas2022}, and an RF ensemble reached 95\% accuracy in recognizing the activities and postural transitions of rheumatoid arthritis (RA) patients from a single lower-back accelerometer \citep{AndreuPerez2017}. Wearable gait analysis has also been used to estimate biomechanical gait variables after total knee arthroplasty, through hierarchical linear regression on inertial gait features \citep{Youn2018}, and stepwise regression has shown that thigh and shank angular velocities reflect dynamic knee loading after anterior cruciate ligament (ACL) reconstruction \citep{Pratt2018}. Most of these clinical studies rely on classical ML or on convolutional and recurrent networks trained from scratch on a single cohort, a step behind the SSL and Transformer-based approaches that remain underexplored in this setting.
 
-Taken together, these studies reveal a clear shift from classical ML towards deep learning, but three limitations still hinder clinical use. First, performance depends on large labeled datasets, a constraint that SSL only partly alleviates \citep{Khaertdinov2021,LogacjovHerland2024}. Second, generalization across heterogeneous sensors, placements and datasets remains limited even with SSL pre-training \citep{Ban2025,LogacjovHerland2024}, and models trained mostly on healthy individuals struggle to capture the variability of pathological movement \citep{Spilz2023}. Third, Transformers model long-range dependencies well but are costly to train from scratch, which motivates FMs that are pre-trained once on broad data and then adapted efficiently. General-purpose time-series FMs such as MOMENT \citep{Goswami2024} offer this, yet they were not designed for inertial signals, and whether they can rival domain-specific SSL and hand-crafted features on HAR, and transfer to clinical MSK tasks, has not been established.
+Taken together, these studies reveal a clear shift from classical ML towards deep learning, but three limitations still hinder clinical use. First, performance depends on large labeled datasets. SSL reduces this dependence by learning representations from unlabeled recordings \citep{Khaertdinov2021,LogacjovHerland2024}, but a labeled dataset is still needed to fine-tune the model for each target task and population, which remains a costly bottleneck in clinical settings, where annotation requires expert time. Second, generalization across heterogeneous sensors, placements and datasets remains limited even with SSL pre-training \citep{Ban2025,LogacjovHerland2024}, and models trained mostly on healthy individuals struggle to capture the variability of pathological movement \citep{Spilz2023}. Third, Transformers model long-range dependencies well but are costly to train from scratch, which motivates FMs that are pre-trained once on broad data and then adapted efficiently. General-purpose TSFMs such as MOMENT \citep{Goswami2024} offer this, yet they were not designed for inertial signals, and whether they can rival domain-specific SSL and hand-crafted features on HAR, and transfer to clinical MSK tasks, has not been established.
 
 This work addresses these gaps by adapting MOMENT to inertial data and evaluating the transfer of its representations from a large, heterogeneous HAR corpus to independent clinical cohorts and public datasets under a single matched protocol.
 
 \section{Methods}\label{sec:3}
 
-Figure~\ref{fig:1} illustrates the complete MOMENT-HAR pipeline, which follows the two-step paradigm of SSL, with upstream pre-training on AICOS-HAR through a reconstruction head followed by downstream training through a classification head. The following subsections describe the base architecture, the three adaptations, the sensor masking and channel aggregation, the classification head and the baselines against which MOMENT-HAR is compared.
+Figure~\ref{fig:1} illustrates the complete MOMENT-HAR pipeline, which follows the two-step paradigm of SSL, with upstream pre-training on AICOS-HAR through a reconstruction head followed by downstream training through a classification head. The following subsections describe the base architecture, the three adaptations for inertial data, the sensor masking and channel aggregation, the baselines against which MOMENT-HAR is compared, and the training and transfer protocols.
 
 \subsection{MOMENT Base Architecture}\label{sec:3.1}
 
-MOMENT \citep{Goswami2024} is a family of Transformer encoders following the Flan-T5 design \citep{Chung2022}, pre-trained by masked patch reconstruction on a large and heterogeneous collection of public univariate time-series covering forecasting, anomaly detection, imputation and classification. MOMENT-1-base is a 12-layer T5 encoder with model dimension $d_{\mathrm{model}}$ = 768 and approximately 116M parameters. Each 512-sample window is divided into 64 non-overlapping patches of length 8, matching MOMENT's original pre-training configuration and corresponding to a temporal resolution of 0.32 s per patch at 25 Hz. During pre-training, masked patches are replaced with a learnable \([\text{MASK}]\) embedding prior to encoding, and a lightweight reconstruction head predicts their original values from the encoder's output. This head is discarded once the encoder is adapted to downstream classification. All MOMENT configurations are initialized from the publicly released MOMENT-1-base weights and further pre-trained on AICOS-HAR via masked reconstruction with a 30\% mask ratio.
+MOMENT \citep{Goswami2024} is a family of Transformer encoders following the Flan-T5 design \citep{Chung2022}, pre-trained by masked patch reconstruction on a large and heterogeneous collection of public univariate time-series covering forecasting, anomaly detection, imputation and classification. MOMENT is released in three sizes, MOMENT-1-small, MOMENT-1-base and MOMENT-1-large, built on the T5-small, T5-base and T5-large encoders. MOMENT-1-base is used in this work, as a compromise between model capacity and computational cost. It is a 12-layer T5 encoder with model dimension $d_{\mathrm{model}}$ = 768 and approximately 116M parameters. MOMENT divides each 512-sample input window into 64 non-overlapping patches of length 8. This original pre-training configuration is kept in this work and, at 25 Hz, corresponds to a temporal resolution of 0.32 s per patch. During pre-training, masked patches are replaced with a learnable \([\text{MASK}]\) embedding prior to encoding, and a lightweight reconstruction head predicts their original values from the encoder's output. This head is discarded once the encoder is adapted to downstream classification. All MOMENT configurations are initialized from the publicly released MOMENT-1-base weights and further pre-trained on AICOS-HAR via masked reconstruction with a 30\% mask ratio.
 
 \subsection{Architectural Adaptations for Inertial Data}\label{sec:3.2}
 
-Three adaptations were implemented to make MOMENT suited to inertial data, namely a selective normalization that preserves the gravity component of the signal, gravity tokens that expose this component explicitly to the encoder, and cross-channel attention. Figure~\ref{fig:1} shows where each of them enters the pipeline, together with the sensor masking described in Section~\ref{sec:3.5}.
+Three adaptations were implemented to make MOMENT suited to inertial data, namely a selective normalization that preserves the gravity component of the signal, gravity tokens that expose this component explicitly to the encoder, and cross-channel attention. Figure~\ref{fig:1} shows where each of them enters the pipeline, together with the sensor masking described in Section~\ref{sec:3.3}.
 
 \begin{figure*}[p]
 \centering
 \includegraphics[width=\textwidth,height=0.86\textheight,keepaspectratio]{figs/fig1_pipeline.pdf}
-\caption{MOMENT-HAR pipeline, read from bottom to top, with tensor shapes on the right. Within present channels, white patches are masked during pre-training, while the white row represents an absent sensor. Gravity tokens $g_{c}$ (left branch) are prepended to each channel's sequence and removed after the T5 encoder, in which the Channel Attention Wrapper follows every n-th block. The reconstruction head is used only in pre-training. Absent sensors are handled by a binary channel mask $m^{C}$ $\in \{0, 1\}^{C}$, which zeroes missing channels before normalization, re-zeroes them after selective RevIN so that no residual $\varepsilon$ remains, serves as the key padding mask in cross-channel attention and excludes them from the masked aggregation.}\label{fig:1}
+\caption{MOMENT-HAR pipeline, read from bottom to top, with tensor shapes on the right. Within present channels, white patches are masked during pre-training, while the white row represents an absent sensor. Gravity tokens $g_{c}$ (left branch) are prepended to each channel's sequence and removed after the T5 encoder, in which the Channel Attention Wrapper follows every n-th block. The reconstruction head is used only in pre-training. Absent sensors are handled by a binary channel mask $m^{C}$ $\in \{0, 1\}^{C}$, which zeroes missing channels before normalization, re-zeroes them after selective RevIN as a safeguard, serves as the key padding mask in cross-channel attention and excludes them from the masked aggregation.}\label{fig:1}
 \end{figure*}
 
 \subsubsection{Selective RevIN}\label{sec:3.2.1}
@@ -119,7 +139,7 @@ MOMENT applies reversible instance normalization \citep[RevIN;][]{Kim2022}, whic
 {\widetilde{x}}_{c,t} = \frac{x_{c,t}}{\sigma_{c} + \varepsilon}
 \label{eq:1}
 \end{equation}
-where $x_{c,t}$ is the sample of channel $c$ at time $t$, $\sigma_{c}$ the standard deviation of channel $c$ within the window and $\varepsilon$ a small constant for numerical stability. The per-window mean, and hence the gravity orientation cue, is preserved (Figure~\ref{fig:1}), while the remaining channels keep standard RevIN. Standard RevIN and offline global z-score normalization are evaluated as alternatives in the ablation study in Section~\ref{sec:5.2}.
+where $x_{c,t}$ is the sample of channel $c$ at time $t$, $\sigma_{c}$ the standard deviation of channel $c$ within the window and $\varepsilon$ a small constant for numerical stability. The per-window mean, and hence the gravity orientation cue, is preserved (Figure~\ref{fig:1}). Selective RevIN is applied to all three accelerometer axes, while the gyroscope, magnetometer and barometer channels, whose per-window mean does not encode gravity, keep standard RevIN.
 
 \subsubsection{Gravity Tokens}\label{sec:3.2.2}
 
@@ -127,93 +147,96 @@ To make the gravity vector's orientation explicitly available to the encoder at 
 
 \subsubsection{Cross-Channel Attention}\label{sec:3.2.3}
 
-As shown in Figure~\ref{fig:2}a, the patch embedding divides the input tensor [B, C, L] (B = batch size, C = channels, L = window length) into $N_{p}$ patches of length P, yielding [B, C, $N_{p}$, P], and a shared linear layer projects each patch to $d_{\mathrm{model}}$ dimensions before the channel dimension is folded into the batch, giving [B·C, $N_{p}$, $d_{\mathrm{model}}$]. Each T5 block then applies multi-head attention (MHA) \citep{Vaswani2017} along the patch dimension of each channel's sequence (Figure~\ref{fig:2}b).
+As shown in Figure~\ref{fig:2}a, the patch embedding divides the input tensor [B, C, L] (B = batch size, C = channels, L = window length) into $N_{p}$ patches of length P, yielding [B, C, $N_{p}$, P], and a shared linear layer projects each patch to $d_{\mathrm{model}}$ dimensions before the channel dimension is folded into the batch, giving [B·C, $N_{p}$, $d_{\mathrm{model}}$]. Each T5 block then applies multi-head attention (MHA) \citep{Vaswani2017} along the patch dimension of each channel's sequence.
 
 \begin{figure*}[t]
 \centering
-\begin{tabular}{@{}ccc@{}}
-\includegraphics[height=5.6cm]{figs/fig2a_patch_embedding.pdf} &
-\includegraphics[height=5.6cm]{figs/fig2b_mha.pdf} &
-\includegraphics[height=5.6cm]{figs/fig2c_channel_attention_wrapper.pdf} \\
-\small (a) Patch embedding & \small (b) MHA & \small (c) Channel Attention Wrapper
+\begin{tabular}{@{}c@{\hspace{2cm}}c@{}}
+\includegraphics[height=7cm]{figs/fig2a_patch_embedding.pdf} &
+\includegraphics[height=8.6cm]{figs/fig2c_channel_attention_wrapper.pdf} \\
+\small (a) Patch embedding & \small (b) Channel Attention Wrapper
 \end{tabular}
-\caption{Patch embedding, multi-head attention and Channel Attention Wrapper. (a) Patch embedding, showing the tensor shape at each stage from the raw input [B, C, L] to the projected patch embeddings [B·C, $N_{p}$, $d_{\mathrm{model}}$]. (b) Multi-head attention (MHA), applied along the patch dimension inside every T5 block. (c) Channel Attention Wrapper, which reshapes the output of every n-th T5 block to expose the channel dimension and applies MHA across channels (Channel-MHA) as a residual post-block step.}\label{fig:2}
+\caption{Patch embedding and Channel Attention Wrapper. (a) Patch embedding, showing the tensor shape at each stage from the raw input [B, C, L] to the projected patch embeddings [B·C, $N_{p}$, $d_{\mathrm{model}}$]. (b) Channel Attention Wrapper, which reshapes the output of every n-th T5 block to expose the channel dimension and applies MHA across channels (Channel-MHA) as a residual post-block step.}\label{fig:2}
 \end{figure*}
 
-Because the channel dimension is folded into the batch before encoding, MOMENT processes each channel independently and cannot capture cross-channel correlations, either among the axes of a single sensor or across sensors. This is limiting for HAR, since many activities are distinguishable only by how channels relate to each other, for instance how gravity is distributed across an accelerometer's three axes, or whether a barometric altitude change coincides with low accelerometer motion, the pattern that distinguishes Lift from Standing. Three mutually exclusive strategies that introduce cross-channel attention were therefore implemented, two adapted from the multivariate forecasting literature and a third, the Channel Attention Wrapper, proposed in this work.
+Because the channel dimension is folded into the batch before encoding, MOMENT processes each channel independently and cannot capture cross-channel correlations, either among the axes of a single sensor or across sensors. This is limiting for HAR, since many activities are distinguishable only by how channels relate to each other, for instance how gravity is distributed across an accelerometer's three axes, or whether a barometric altitude change coincides with low accelerometer motion, the pattern that distinguishes lift from standing. Three mutually exclusive strategies that introduce cross-channel attention were therefore implemented, two adapted from the multivariate forecasting literature and a third, the Channel Attention Wrapper, proposed in this work.
 
 CSformer-style shared attention, adapted from \citet{Wang2024}, performs two additional attention stages after the original temporal attention in every encoder block, using a shared set of projection matrices applied first across channels and then across patches, each followed by a lightweight bottleneck adapter (reduction ratio r = 4) with separate parameters, so that the shared weights produce stage-specific outputs.
 
-The Channel Attention Wrapper (Figure~\ref{fig:2}c) builds on this design but inserts cross-channel attention more sparsely, as a post-block step at every n-th T5 encoder block only. The encoder block first runs its standard temporal attention, producing hidden representations of shape [B·C, $N_{p}$, $d_{\mathrm{model}}$], which are reshaped to [B·$N_{p}$, C, $d_{\mathrm{model}}$], exposing the channel dimension as a token sequence of length C at each patch position. A learnable channel identity embedding is added so that the model can distinguish which channel each token represents, and MHA (Figure~\ref{fig:2}b) is applied across this channel dimension after pre-layer normalization, followed by a residual connection. The result is reshaped back to [B·C, $N_{p}$, $d_{\mathrm{model}}$] and passed to the remaining encoder blocks. The pre-trained T5 block weights are unchanged, and only the new attention modules are trained from random initialization.
+The Channel Attention Wrapper (Figure~\ref{fig:2}b) builds on this design but inserts cross-channel attention more sparsely, as a post-block step at every n-th T5 encoder block only. The encoder block first runs its standard temporal attention, producing hidden representations of shape [B·C, $N_{p}$, $d_{\mathrm{model}}$], which are reshaped to [B·$N_{p}$, C, $d_{\mathrm{model}}$], exposing the channel dimension as a token sequence of length C at each patch position. A learnable channel identity embedding is added so that the model can distinguish which channel each token represents, and MHA is applied across this channel dimension after pre-layer normalization, followed by a residual connection. The result is reshaped back to [B·C, $N_{p}$, $d_{\mathrm{model}}$] and passed to the remaining encoder blocks. The wrapper adds no new encoder blocks, so the encoder keeps its 12 pre-trained T5 blocks with unchanged weights, and only the new attention modules are trained from random initialization.
 
 MCformer-style mixed-channel embedding, adapted from \citet{Han2024}, instead introduces cross-channel information at the patch embedding stage. Raw patch values from all three accelerometer axes are concatenated before projection, with a rotating axis order across channels, so that every patch token already encodes the simultaneous state of all axes. The T5 encoder itself is left unmodified, allowing the pre-trained weights to load without change.
 
-\subsection{Baselines}\label{sec:3.3}
+\subsection{Sensor Masking and Channel Aggregation}\label{sec:3.3}
 
-SelfPAB \citep{LogacjovHerland2024} is a self-supervised Transformer encoder for accelerometer data that operates on short-time Fourier transform (STFT) spectrograms. It is pre-trained by masked spectrogram reconstruction on about 100,000 hours of unlabeled recordings from two accelerometers, worn on the thigh and lower back, by participants of the HUNT4 cohort \citep{Asvold2023}. Since AICOS-HAR has a single smartphone per acquisition, its single-sensor variant MonoSelfPAB \citep{Logacjov2024} is used with accelerometer data, and the original multi-sensor SelfPAB is used with all sensors. Pre-processing follows the original implementation, with signals resampled to 50 Hz, segmented into 20 s windows with 50\% overlap and normalized with an offline global z-score, and a lightweight MLP head is appended to the encoder for classification. Unlike MOMENT-HAR, SelfPAB has no explicit mechanism for absent sensors, which appear as zero-valued columns in its joint spectrogram.
+Inertial acquisitions do not always include every sensor modality, since devices differ in the sensors they provide, and MOMENT does not natively support a variable number of channels. Two strategies were therefore explored. The \textbf{complete-sensors} strategy uses only the acquisitions in which every sensor is present, which can discard a large share of the data. The \textbf{zero-fill} strategy keeps all acquisitions and fills absent sensors with zeros, which on its own conflates sensor absence with a true zero measurement. For the zero-fill strategy, MOMENT-HAR therefore uses a sensor-masking scheme. A binary sensor mask records which sensors are present in each acquisition and is expanded to a channel-level mask $m^{C}$, since MOMENT processes channels independently. Absent channels are set to zero before normalization and again after it as a safeguard, so that they remain exactly zero even if RevIN's learnable affine transform is enabled, and they are excluded from cross-channel attention through a key padding mask.
 
-The classical ML baseline follows \citet{Barandas2026b}. Hand-crafted features are extracted with TSFEL \citep{Barandas2020} from fixed 3 s non-overlapping windows, and Random Forest, k-nearest neighbors, decision tree, support vector machine and naive Bayes classifiers are trained, with the best model reported per dataset.
+For the downstream aggregation of the per-channel outputs (Figure~\ref{fig:1}, top), two strategies were implemented. Firstly, masked mean pooling averages the embeddings of the present channels into a fixed-size vector, but loses the identity of each sensor. Secondly, masked concatenation keeps each sensor at a fixed position in a larger vector and sets the embeddings of absent channels to zero. These zeroed, fixed-position slots give the classification head an explicit missingness signal, so that it can distinguish an absent sensor from a real zero measurement.
 
-\subsection{Training Protocol}\label{sec:3.4}
+\subsection{Baselines}\label{sec:3.4}
 
-For all experiments, training follows two phases. In the pre-training phase, MOMENT-HAR is initialized from MOMENT-1-base and further pre-trained on AICOS-HAR by masked patch reconstruction, using the reconstruction head of Figure~\ref{fig:1}, with a separate run for each sensor configuration. Configurations that introduce new parameters are pre-trained with staged unfreezing. For the first $N_{\mathrm{warm}}$ warm-up epochs the T5 encoder is frozen and only the newly introduced parameters (gravity token projection and channel attention modules) are trained, before the full model is unfrozen and optimized jointly. This prevents large initial gradients from these randomly initialized components from corrupting the pre-trained temporal representations. Pre-training hyperparameters are optimized per configuration in a dedicated Optuna study \citep{Akiba2019}, while the structural hyperparameters of the cross-channel attention modules (injection interval and number of heads) are fixed rather than searched, since the upstream reconstruction loss is an imperfect proxy for downstream classification quality. SelfPAB is pre-trained on AICOS-HAR with random weight initialization, the available pre-training weights are not used due to the discrepancy between the 5-minute windows used with HUNT4 and the 20 s windows used with AICOS-HAR.
+SelfPAB \citep{LogacjovHerland2024} is a self-supervised Transformer encoder for accelerometer data that operates on short-time Fourier transform (STFT) spectrograms. It is pre-trained by masked spectrogram reconstruction on about 100,000 hours of unlabeled recordings by participants of the HUNT4 cohort \citep{Asvold2023}, from two accelerometers worn on the thigh and lower back whose spectrograms are concatenated into a single input. Since AICOS-HAR has a single smartphone per acquisition, the single-sensor variant MonoSelfPAB \citep{Logacjov2024} is used with accelerometer data, while the multi-sensor SelfPAB is used with all sensors, concatenating the spectrograms of all sensors into a single input. Signals are resampled to 50 Hz, segmented into 20 s windows with 50\% overlap, instead of the 5-minute windows of the original HUNT4 setup, which brings them close to the 20.48 s windows of MOMENT-HAR, and normalized with an offline global z-score. A lightweight MLP head is appended to the encoder for classification. Unlike MOMENT-HAR, SelfPAB has no explicit mechanism for absent sensors, which appear as zero-valued columns in its joint spectrogram, so with all sensors it is evaluated both with zero-filled absent sensors and on complete acquisitions only.
 
-In the fine-tuning phase, the reconstruction head is replaced by the classification head and the model is trained on labeled data. MOMENT-HAR is first fine-tuned on AICOS-HAR, which serves to select its final configuration and to compare it with the baselines. The resulting AICOS-HAR checkpoint is then fine-tuned on the two MSK clinical datasets and on the 14 public HAR datasets, following the transfer strategies described in the next subsection. Fine-tuning also follows a staged unfreezing schedule, in the first epochs the encoder is frozen and only the MLP classification head is trained until the fine-tune step, a fraction of the training schedule chosen by Optuna. The encoder is then unfrozen following a selective layer-unfreezing strategy, which ranges from the last encoder layer only to all layers, with or without the embedding layer. The unfrozen layers are trained with differential learning rates that decrease towards the input \citep{Howard2018}. SelfPAB is fine-tuned with the same schedule. The classical models are trained directly on the TSFEL features.
+The classical ML baseline follows \citet{Barandas2026b}. Hand-crafted features are extracted with TSFEL \citep{Barandas2020} from fixed 3 s non-overlapping windows, and RF, KNN, decision tree (DT), SVM and naive Bayes (NB) classifiers are trained, with the best model reported per dataset.
 
-\subsection{Sensor Masking and Channel Aggregation}\label{sec:3.5}
+\subsection{Training Protocol}\label{sec:3.5}
 
-Not every AICOS-HAR acquisition includes all four sensor modalities, and MOMENT does not natively support a variable channel count. A sensor-masking scheme was therefore implemented as an alternative both naive zero-filling, which conflates sensor absence with a true zero measurement, and the removal of incomplete acquisitions, discarding around a third of the dataset. A binary sensor mask records which sensors were physically present in each acquisition and is expanded to a channel-level mask $m^{C}$, since MOMENT processes channels independently. Absent channels are zeroed before and after normalization and excluded from cross-channel attention through a key padding mask. For the downstream aggregation of the per-channel outputs (Figure~\ref{fig:1}, top), two strategies were implemented, namely masked mean pooling, which averages the present channels into a fixed-size vector but loses each sensor's identity, and masked concatenation, which keeps each sensor at a fixed position in a larger vector and explicitly zeroes the embeddings of absent channels, so that the classification head can distinguish a genuinely absent sensor from a real zero measurement.
+For all experiments, training follows two phases. In the pre-training phase, MOMENT-HAR is initialized from MOMENT-1-base and further pre-trained on AICOS-HAR by masked patch reconstruction, using the reconstruction head of Figure~\ref{fig:1}, with a separate run for each of three sensor configurations, namely accelerometer-only, IMU (accelerometer, gyroscope and magnetometer) and IMU + barometer (all sensors). Model variants whose adaptations introduce new parameters, namely gravity tokens and cross-channel attention, are pre-trained with staged unfreezing. For the first $N_{\mathrm{warm}}$ warm-up epochs the T5 encoder is frozen and only the newly introduced parameters (gravity token projection and channel attention modules) are trained, before the full model is unfrozen and optimized jointly. This prevents large initial gradients from these randomly initialized components from corrupting the pre-trained temporal representations. 
+
+Pre-training hyperparameters are optimized per configuration in a dedicated Optuna study \citep{Akiba2019}. The structural hyperparameters of the cross-channel attention modules (injection interval and number of heads) are instead fixed, because they change the capacity of the model, and selecting them by reconstruction loss could favor architectures that reconstruct well but produce less discriminative representations, whereas the searched optimization hyperparameters mainly affect convergence. SelfPAB is pre-trained on AICOS-HAR from random initialization rather than from its released HUNT4 weights, since those weights were learned on 5-minute windows, whereas 20 s windows are used here.
+
+In the fine-tuning phase, the reconstruction head is replaced by the classification head and the pre-trained checkpoints are trained on labeled data. On AICOS-HAR, each of the three pre-trained checkpoints is fine-tuned with its own sensor configuration. For transfer, the checkpoint pre-trained with the sensors available in each target dataset is fine-tuned on the two MSK clinical datasets and on the 14 public HAR datasets, following the transfer strategies of Section~\ref{sec:3.6}. Fine-tuning also follows a staged unfreezing schedule. In the first epochs the encoder is frozen and only the MLP classification head is trained, until the fine-tune step, a fraction of the training schedule selected by Optuna. The encoder is then fully unfrozen and trained with its own learning rate, separate from that of the head. SelfPAB is fine-tuned with the same schedule. The classical models are trained directly on the TSFEL features, as described in \citet{Barandas2026b}.
 
 \subsection{Transfer Protocols}\label{sec:3.6}
 
-Transfer to the clinical setting starts from a MOMENT-HAR checkpoint pre-trained with IMU. Three strategies are compared. Full Transfer continues upstream pre-training on each target dataset before fully fine-tuning the encoder and head. Direct Transfer fine-tunes the AICOS-HAR checkpoint directly on the target dataset. Frozen Transfer keeps the encoder frozen during fine-tuning and updates only the MLP head.
+Transfer to the clinical setting starts from the MOMENT-HAR checkpoint pre-trained on AICOS-HAR with IMU data, and three strategies are compared. \textbf{Full Transfer} continues upstream pre-training on each target dataset before fully fine-tuning the encoder and head. \textbf{Direct Transfer} fine-tunes the AICOS-HAR checkpoint directly on the target dataset. \textbf{Frozen Transfer} keeps the encoder frozen during fine-tuning and updates only the MLP head.
 
-Cross-dataset generalization across the 14 public HAR datasets uses accelerometer data and three strategies. Full Fine-Tuning fine-tunes the previously mentioned MOMENT-HAR upstream checkpoint on each target dataset's training partition. Zero-Shot applies the best AICOS-HAR trained downstream checkpoint directly to each target test set without further training and Head-Only Fine-Tuning retrains only the MLP head for 30 epochs while keeping the this checkpoint's encoder frozen. These are benchmarked against the per-dataset classical ML models of \citet{Barandas2026b}, evaluated both on each dataset's own test set and cross-dataset after training on AICOS-HAR.
+Cross-dataset generalization across the 14 public HAR datasets uses accelerometer data, and IMU data on the six datasets that provide it, with three strategies. \textbf{Full Fine-Tuning} fine-tunes the MOMENT-HAR checkpoint pre-trained on AICOS-HAR with the same sensors on each target dataset's training partition. \textbf{Zero-Shot} applies the best downstream checkpoint fine-tuned on AICOS-HAR directly to each target test set without further training, and \textbf{Head-Only Fine-Tuning} retrains only the MLP head of this checkpoint for 30 epochs while keeping its encoder frozen. These are benchmarked against the per-dataset classical ML models of \citet{Barandas2026b}, evaluated both on each dataset's own test set and cross-dataset after training on AICOS-HAR.
 
 \section{Datasets and Evaluation Protocol}\label{sec:4}
 
-MOMENT-HAR is pre-trained and fine-tuned on a large and heterogeneous HAR dataset, AICOS-HAR, and its representations are then transferred to clinical and public datasets, summarized in Table~\ref{tab:1}. The pre-processing and evaluation protocol described below are shared by all experiments.
+MOMENT-HAR is pre-trained and fine-tuned on a large and heterogeneous HAR dataset, AICOS-HAR \citep{Barandas2026a}, and its representations are then transferred to clinical and public datasets, summarized in Table~\ref{tab:1}. The pre-processing and evaluation protocol described below are shared by all experiments.
 
 \subsection{AICOS-HAR Dataset}\label{sec:4.1}
 
-The dataset used to pre-train the model is AICOS-HAR \citep{Barandas2026a,Barandas2026b}, comprising 5,231 labeled acquisitions (101.4 hours) from 106 participants (56 male, 50 female), collected with 87 smartphones (46 unique models) and 17 wearable devices, which introduces substantial heterogeneity in sensor hardware and native sampling rate. Participants performed 11 daily activities relevant to MSK monitoring, namely walking, running, sitting, standing, lying down, stair ascent and descent, lift ascent and descent, and ramp ascent and descent, with devices carried at five body locations (leg, torso, arm, hip and hand) across 23 placement variations. Three label configurations are possible, with 11 classes (full set), 9 classes (ramp activities removed, as they are easily confused with stair activities) and 7 classes (additionally merging the ascent and descent variants of lifts and stairs). The 7-class configuration is used throughout the experiments reported in this paper. Each acquisition includes up to four sensor modalities (accelerometer, gyroscope, magnetometer and barometer, with ten channels in total), but not every acquisition captures all four. Acquisitions where every sensor is available correspond to only 67.67\% of the total dataset. The barometer, the most discriminative modality for lift activities, is absent from about 29\% of acquisitions.
+AICOS-HAR comprises 5,231 labeled acquisitions (101.4 hours) from 106 participants (56 male, 50 female), collected with 87 smartphones (46 unique models) and 17 wearable devices, which introduces substantial heterogeneity in sensor hardware and native sampling rate. Participants performed 11 daily activities relevant to MSK monitoring, namely walking, running, sitting, standing, lying down, stair ascent and descent, lift ascent and descent, and ramp ascent and descent, with devices carried at five body locations (leg, torso, arm, hip and hand) across 23 placement variations. Three label configurations are possible, with 11 classes (full set), 9 classes (ramp activities removed, as they are easily confused with stair activities) and 7 classes (additionally merging the ascent and descent variants of lifts and stairs). The 7-class configuration is used throughout the experiments reported in this paper. Each acquisition includes up to four sensor modalities (accelerometer, gyroscope, magnetometer and barometer, with ten channels in total), but not every acquisition captures all four. Acquisitions where every sensor is available correspond to only 67.7\% of the total dataset. The barometer, the most discriminative modality for lift activities, is absent from about 29\% of acquisitions.
 
 \subsection{Clinical and Public Benchmark Datasets}\label{sec:4.2}
 
-Transfer to clinical MSK classification is evaluated on two independent cohorts recorded with accelerometer, gyroscope and magnetometer. The MSK Gait Dataset \citep{Voisard2025} contains 1,356 gait trials from 260 participants, recorded at 100 Hz with four IMUs (head, lower back and both feet) during a standardized walk with a 180° turn. Its healthy cohort and three orthopedic cohorts (hip OA, knee OA and ACL injury), totaling 117 participants and 572 trials, are used here for four-class classification. The COTIDIANA dataset \citep{Matias2024} contains smartphone IMU data from 31 patients with rheumatic and musculoskeletal diseases (OA, psoriatic arthritis and RA) and 28 healthy controls, recorded during three walking activities with smartphones carried in a pocket and in a shoulder bag, and is also used for four-class classification.
+Transfer to clinical MSK classification is evaluated on two independent cohorts recorded with accelerometer, gyroscope and magnetometer. The MSK Gait Dataset \citep{Voisard2025} contains 1,356 gait trials from 260 participants, recorded at 100 Hz with four IMUs (head, lower back and both feet) during a standardized walk with a 180° turn. Its healthy cohort and three orthopedic cohorts (hip OA, knee OA and ACL injury), totaling 117 participants and 572 trials, are used here for four-class classification. The COTIDIANA dataset \citep{Matias2024} contains smartphone IMU data from 31 patients with rheumatic and musculoskeletal diseases (OA, psoriatic arthritis and RA) and 28 healthy controls, recorded during three walking activities with smartphones carried in a pocket and in a shoulder bag. In the released version the shoulder-bag recordings contain no samples, so only the pocket recordings are used. Pocket recordings are also missing for some participants and activities, and one participant has no label, which leaves 51 participants with labeled data (24 healthy controls, 12 with OA, 9 with psoriatic arthritis and 6 with RA). COTIDIANA is also used for four-class classification.
 
-Cross-dataset generalization is additionally evaluated on 14 public HAR datasets, CHARM \citep{Vrochidis2021}, DailySports \citep{Altun2010}, FLAAP \citep{Kumar2022}, HuGaDB \citep{Chereshnev2017}, IDLab \citep{Stojchevska2023}, KuHAR \citep{Sikder2021}, MHEALTH \citep{Banos2014}, MotionSense \citep{Malekzadeh2018}, PAMAP2 \citep{Reiss2012}, RealWorld \citep{Sztyler2016}, Shoaib13 \citep{Shoaib2013}, Shoaib16 \citep{Shoaib2016}, USC-HAD \citep{Zhang2012} and WISDM \citep{Kwapisz2011}, selected for sharing at least five activity classes with AICOS-HAR and standardized into a common five-class taxonomy (walking, running, standing, sitting and stairs). Table~\ref{tab:1} summarizes the key characteristics of all datasets.
+Cross-dataset generalization is additionally evaluated on 14 public HAR datasets, CHARM \citep{Vrochidis2021}, DailySports \citep{Altun2010}, FLAAP \citep{Kumar2022}, HuGaDB \citep{Chereshnev2017}, IDLab \citep{Stojchevska2023}, KuHAR \citep{Sikder2021}, MHEALTH \citep{Banos2014}, MotionSense \citep{Malekzadeh2018}, PAMAP2 \citep{Reiss2012}, RealWorld \citep{Sztyler2016}, Shoaib13 \citep{Shoaib2013}, Shoaib16 \citep{Shoaib2016}, USC-HAD \citep{Zhang2012} and WISDM \citep{Weiss2019}, selected for sharing at least five activity classes with AICOS-HAR and standardized into a common five-class taxonomy (walking, running, standing, sitting and stairs). Table~\ref{tab:1} summarizes the key characteristics of all datasets.
 
-\begin{table*}[t]
+\begin{table*}[ht!]
 \centering
-\caption{Key characteristics of the datasets used in this study. SP, smartphone; W, wearable; ACC, accelerometer; GYR, gyroscope; MAG, magnetometer; BAR, barometer. Positions is the number of distinct device placements.}\label{tab:1}
+\caption{Key characteristics of the datasets used in this study. SP, smartphone; W, wearable; ACC, accelerometer; GYR, gyroscope; MAG, magnetometer; BAR, barometer. Participants and Acquisitions are the numbers of participants and recordings used in this study, which may differ from those reported for the original datasets, with acquisitions counting each device separately, and Positions the number of distinct device placements.}\label{tab:1}
 \small
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccclc@{}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccclc@{}}
 \toprule
-Dataset & Year & Participants & Positions & Devices & Sensors & Classes \\
+Dataset & Year & Participants & Acquisitions & Positions & Devices & Sensors & Classes \\
 \midrule
-\multicolumn{7}{@{}l}{\textit{Pre-training and fine-tuning}} \\
-AICOS-HAR & 2026 & 106 & 5 & 87 SP, 17 W & ACC, GYR, MAG, BAR & 7 \\
+\multicolumn{8}{@{}l}{\textit{Pre-training and fine-tuning}} \\
+AICOS-HAR & 2026 & 106 & 5,231 & 5 & 87 SP, 17 W & ACC, GYR, MAG, BAR & 11 \\
 \midrule
-\multicolumn{7}{@{}l}{\textit{Clinical transfer}} \\
-COTIDIANA & 2024 & 59 & 2 & 2 SP & ACC, GYR, MAG & 4 \\
-MSK Gait & 2025 & 117 & 4 & 4 W & ACC, GYR, MAG & 4 \\
+\multicolumn{8}{@{}l}{\textit{Clinical transfer}} \\
+COTIDIANA & 2024 & 51 & 144 & 1 & 1 SP & ACC, GYR, MAG & 4 \\
+MSK Gait & 2025 & 117 & 2,288 & 4 & 4 W & ACC, GYR, MAG & 4 \\
 \midrule
-\multicolumn{7}{@{}l}{\textit{Cross-dataset generalization}} \\
-DailySports & 2010 & 8 & 5 & 5 W & ACC, GYR, MAG & 5 \\
-WISDM & 2011 & 29 & 1 & 1 SP & ACC, GYR & 5 \\
-PAMAP2 & 2012 & 9 & 3 & 3 W & ACC, GYR, MAG & 5 \\
-USC-HAD & 2012 & 14 & 1 & 1 W & ACC, GYR & 5 \\
-Shoaib13 & 2013 & 4 & 4 & 4 SP & ACC, GYR, MAG & 5 \\
-MHEALTH & 2014 & 10 & 3 & 3 W & ACC, GYR, MAG & 5 \\
-RealWorld & 2016 & 15 & 7 & 6 SP, 1 W & ACC, GYR, MAG & 5 \\
-Shoaib16 & 2016 & 10 & 2 & 2 SP & ACC, GYR, MAG & 5 \\
-HuGaDB & 2017 & 18 & 6 & 6 W & ACC, GYR & 5 \\
-MotionSense & 2018 & 24 & 1 & 1 SP & ACC, GYR & 5 \\
-CHARM & 2021 & 31 & 1 & 31 SP & ACC & 5 \\
-KuHAR & 2021 & 90 & 1 & 5 SP & ACC, GYR & 5 \\
-FLAAP & 2022 & 8 & 1 & 1 SP & ACC, GYR & 5 \\
-IDLab & 2023 & 18 & 1 & 1 W & ACC & 5 \\
+\multicolumn{8}{@{}l}{\textit{Cross-dataset generalization}} \\
+DailySports & 2010 & 8 & 400 & 5 & 5 W & ACC, GYR, MAG & 8 \\
+PAMAP2 & 2012 & 8 & 213 & 3 & 3 W & ACC, GYR, MAG & 7 \\
+USC-HAD & 2012 & 14 & 770 & 1 & 1 W & ACC, GYR & 9 \\
+Shoaib13 & 2013 & 4 & 99 & 4 & 4 SP & ACC, GYR, MAG & 6 \\
+MHEALTH & 2014 & 10 & 198 & 3 & 3 W & ACC, GYR, MAG & 6 \\
+RealWorld & 2016 & 15 & 734 & 7 & 6 SP, 1 W & ACC, GYR, MAG & 7 \\
+Shoaib16 & 2016 & 10 & 120 & 2 & 2 SP & ACC, GYR, MAG & 6 \\
+HuGaDB & 2017 & 18 & 19,716 & 6 & 6 W & ACC, GYR & 8 \\
+MotionSense & 2018 & 24 & 360 & 1 & 1 SP & ACC, GYR & 6 \\
+WISDM & 2019 & 51 & 515 & 2 & 1 SP, 1 W & ACC, GYR & 18 \\
+CHARM & 2021 & 32 & 493 & 1 & 31 SP & ACC & 7 \\
+KuHAR & 2021 & 80 & 701 & 1 & 5 SP & ACC, GYR & 7 \\
+FLAAP & 2022 & 8 & 52 & 1 & 1 SP & ACC, GYR & 7 \\
+IDLab & 2023 & 15 & 1,030 & 1 & 1 W & ACC & 7 \\
 \bottomrule
 \end{tabular*}
 \end{table*}
@@ -224,9 +247,9 @@ For MOMENT-HAR, all signals are resampled to 25 Hz, with accelerometer data expr
 
 \subsection{Evaluation Protocol}\label{sec:4.4}
 
-All experiments use subject-level cross-validation, partitioning participants so that no individual appears in more than one split, since splitting at the window or trial level instead would let subject-specific patterns (gait style, device placement habits) leak between training and test partitions and inflate apparent generalization performance. Train/test and fold assignments are pre-computed by a stratified group-splitting algorithm balancing age group, activity, body placement, device, and gender, and stored as JSON files loaded deterministically. For upstream pre-training, the training pool is further split 90/10 into a pre-training subset and a validation subset, used to monitor the reconstruction loss and select the best pre-training checkpoint. For downstream fine-tuning, the same training pool is instead divided into five stratified subject-level folds, so that fine-tuning and its own hyperparameter selection are cross-validated independently of the single pre-training split. The held-out test pool is applied once, after fine-tuning, to the fold that produced the best validation performance.
+All experiments use subject-level cross-validation, partitioning participants so that no individual appears in more than one split, since splitting at the window or trial level instead would let subject-specific patterns (gait style, device placement habits) leak between training and test partitions and inflate apparent generalization performance. Train/test and fold assignments are pre-computed by a stratified group-splitting algorithm balancing age group, activity, body placement, device and gender, and stored as JSON files loaded deterministically. For upstream pre-training, the training pool is further split 90/10 into a pre-training subset and a validation subset, used to monitor the reconstruction loss and select the best pre-training checkpoint. For downstream fine-tuning, the same training pool is instead divided into five stratified subject-level folds, so that fine-tuning and its own hyperparameter selection are cross-validated independently of the single pre-training split. After fine-tuning, the model of each of the five folds is evaluated on the held-out test pool, and the test predictions of all five models are pooled.
 
-The primary metric is the sample-wise Macro F1-score, computed from the confusion matrix aggregated over all test samples and reported as a percentage with its standard deviation across cross-validation folds. Accuracy, precision and recall are logged as auxiliary metrics.
+The primary metric is the sample-wise Macro F1-score, computed from the confusion matrix aggregated over these pooled test predictions and reported as a percentage with the standard deviation of the per-class F1-scores, which reflects how evenly performance is spread across classes. Accuracy, precision and recall are logged as auxiliary metrics.
 
 \section{Experiments and Results}\label{sec:5}
 
@@ -234,34 +257,35 @@ This section first describes the experimental design, namely the hyperparameter 
 
 \subsection{Experimental Design}\label{sec:5.1}
 
-Hyperparameter optimization uses Optuna \citep{Akiba2019} with the tree-structured Parzen estimator sampler \citep{Bergstra2011}, with separate studies for upstream pre-training and downstream fine-tuning, and experiment tracking uses MLflow \citep{Zaharia2018}. The hyperparameters searched in each stage are summarized in Table~\ref{tab:2}. To reduce the cost of the search, Optuna trials use 30\% of the training windows and a single fold, and the best parameters found are then used for all reported runs.
-
-\begin{table*}[t]
+\begin{table*}[!t]
 \centering
-\caption{Hyperparameters searched via Optuna, upstream pre-training and downstream fine-tuning.}\label{tab:2}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llp{0.58\textwidth}@{}}
+\caption{Optuna search spaces for upstream pre-training and downstream fine-tuning, shared by MOMENT-HAR and SelfPAB. Ranges marked log are sampled on a logarithmic scale, and dropout rates in steps of 0.1. The fine-tune step is the fraction of the training schedule after which the encoder is unfrozen.}\label{tab:2}
+\small
+\begin{tabular}{@{}p{4.1cm}p{5.6cm}p{6.8cm}@{}}
 \toprule
-Hyperparameter & Stage & Description \\
+Hyperparameter & Pre-training & Fine-tuning \\
 \midrule
-Learning rate & Both & Step size for gradient-based weight updates \\
-Weight decay & Both & L2 regularization strength penalizing large weights \\
-Optimizer & Both & Gradient-based update algorithm (e.g., AdamW) \\
-Scheduler & Both & Learning rate schedule over training steps \\
-Dropout & Both & Probability of zeroing activations during training for regularization \\
-\midrule
-Fine-tune step threshold & Downstream & Training progress fraction at which the encoder unfreezes \\
-Prediction head depth and width & Downstream & Number of layers and units in the MLP classification head \\
-Selective unfreezing strategy & Downstream & Which encoder layers unfreeze after the fine-tune step \\
-Class weighting & Downstream & Per-class loss weighting to address class imbalance \\
+Learning rate & [$10^{-5}$, $10^{-3}$], log & Head [$10^{-5}$, $10^{-3}$], log; encoder [$10^{-6}$, $5{\times}10^{-4}$], log \\
+Weight decay & [$10^{-5}$, $10^{-2}$], log & [$10^{-5}$, $10^{-2}$], log \\
+Optimizer & \{Adam, AdamW\} & \{Adam, AdamW, RMSprop\} \\
+Learning rate scheduler & \{linear warm-up, exponential decay\} & \{exponential decay, step\} \\
+Reconstruction head dropout & [0, 0.4] & --- \\
+Patch dropout (MOMENT-HAR only) & [0, 0.3] & --- \\
+Channel attention dropout (MOMENT-HAR only) & [0, 0.4] & Same value found in pre-training \\
+Classification head dropout & --- & [0, 0.5] \\
+Fine-tune step & --- & [0, 0.75], step 0.15 \\
+Classification head depth & --- & \{1, 2, 3, 4\} layers \\
+Classification head width & --- & \{512, 1024, 2048\} units \\
+Class weighting & --- & \{yes, no\} \\
 \bottomrule
-\end{tabular*}
+\end{tabular}
 \end{table*}
 
-\subsection{Ablation Study on MOMENT-HAR Adaptations}\label{sec:5.2}
+Hyperparameter optimization uses Optuna \citep{Akiba2019} with the tree-structured Parzen estimator sampler \citep{Bergstra2011}, with separate studies for upstream pre-training and downstream fine-tuning, and experiment tracking uses MLflow \citep{Zaharia2018}. The hyperparameters searched in each stage and their search spaces are summarized in Table~\ref{tab:2}. To reduce the cost of the search, Optuna trials use 30\% of the training windows and a single fold, and the best parameters found are then used for all reported runs.
 
-The first experiment isolates the contribution of each MOMENT-HAR component on the seven-class configuration with accelerometer data. Two MOMENT baselines are also evaluated. Base MOMENT is the released checkpoint fine-tuned directly on AICOS-HAR without upstream domain adaptation, and Base MOMENT + AICOS-HAR pre-training is the same unmodified architecture further pre-trained on AICOS-HAR via masked reconstruction. A one-factor-at-a-time ablation then removes or replaces each component of MOMENT-HAR (selective RevIN, gravity tokens, Channel Attention Wrapper, MOMENT-1-base initialization and the staged unfreezing of pre-training). All conditions share the hyperparameters searched for the full model, so that the contribution of each component is not confounded with tuning differences. Table~\ref{tab:3} summarizes the results.
+\subsection{Ablation Study on MOMENT-HAR}\label{sec:5.2}
 
-\begin{table*}[t]
+\begin{table*}[!t]
 \centering
 \caption{Ablation study of MOMENT-HAR, 7-class configuration, accelerometer data. F1 Δ is the difference in Macro F1 relative to the full model, in percentage points (pp).}\label{tab:3}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
@@ -283,35 +307,35 @@ Base MOMENT & 62.5\,$\pm$\,27.3\% & 65.3\,$\pm$\,24.6\% & 61.6\,$\pm$\,31.2\% & 
 \end{tabular*}
 \end{table*}
 
-Staged unfreezing during pre-training is the most critical component (−5.9 pp), since unfreezing the encoder from the start of pre-training lets large gradients from the newly introduced attention parameters corrupt the pre-trained temporal representations before they stabilize. Selective RevIN (−1.6 pp when replaced by standard RevIN) and gravity tokens (−1.2 pp) each help the encoder condition on body orientation, confirming that both mechanisms contribute to recovering the gravity cue. Channel attention contributes a smaller gain (−0.7 pp when removed), in line with cross-axis correlations within a single accelerometer being less informative than the cross-sensor correlations available with all sensors. Initializing from the pre-trained MOMENT-1-base weights adds only 0.2 pp over random initialization followed by AICOS-HAR pre-training, indicating that AICOS-HAR domain pre-training matters more than the general-purpose checkpoint. Conversely, Base MOMENT + AICOS-HAR pre-training, the unmodified architecture pre-trained on AICOS-HAR, scores slightly below Base MOMENT (62.1\% vs 62.5\%), indicating domain-specific pre-training and the architectural modifications are complementary rather than substitutable.
+The first experiment isolates the contribution of each MOMENT-HAR component on the seven-class configuration with accelerometer data. Two MOMENT baselines are also evaluated. Base MOMENT is the released checkpoint fine-tuned directly on AICOS-HAR without upstream domain adaptation, and Base MOMENT + AICOS-HAR pre-training is the same unmodified architecture further pre-trained on AICOS-HAR via masked reconstruction. A one-factor-at-a-time ablation then removes or replaces each component of MOMENT-HAR (selective RevIN, gravity tokens, Channel Attention Wrapper, MOMENT-1-base initialization and the staged unfreezing of pre-training). All conditions share the hyperparameters searched for the full model, so that the contribution of each component is not confounded with tuning differences. Table~\ref{tab:3} summarizes the results.
+
+Staged unfreezing during pre-training is the most critical component (−5.9 pp), since unfreezing the encoder from the start of pre-training lets large gradients from the newly introduced attention parameters corrupt the pre-trained temporal representations before they stabilize. Selective RevIN (−1.6 pp when replaced by standard RevIN) and gravity tokens (−1.2 pp) each help the encoder condition on body orientation, confirming that both mechanisms contribute to recovering the gravity cue. Channel attention contributes a smaller gain (−0.7 pp when removed). Larger gains may arise with all sensors, where cross-sensor correlations are available in addition to the cross-axis correlations within a single accelerometer. Initializing from the pre-trained MOMENT-1-base weights adds only 0.2 pp over random initialization followed by the same AICOS-HAR pre-training, indicating that AICOS-HAR domain pre-training matters more than the general-purpose checkpoint. Conversely, Base MOMENT + AICOS-HAR pre-training, the unmodified architecture pre-trained on AICOS-HAR, scores slightly below Base MOMENT (62.1\% vs 62.5\%), indicating domain-specific pre-training and the architectural modifications are complementary rather than substitutable.
 
 Every component contributes positively, and the full model outperforms every single-component ablation. The next section compares alternative ways of introducing cross-channel attention.
 
 \subsection{Cross-Channel Attention Strategy Comparison}\label{sec:5.3}
 
-To assess the cross-channel attention strategies described in the Methods, we compare the proposed Channel Attention Wrapper against CSformer-style and MCformer-style mixed-channel patch embedding baselines. Each strategy is combined with selective RevIN, gravity tokens and MOMENT-1-base initialization, and is pre-trained on AICOS-HAR with its own Optuna-selected upstream hyperparameters. The downstream hyperparameters are fixed to those of the full model in the ablation study, so that differences reflect the attention design rather than fine-tuning. Table~\ref{tab:4} reports the results with accelerometer data on the seven-class configuration.
-
-\begin{table*}[t]
+\begin{table*}[!t]
 \centering
 \caption{Cross-channel attention strategy comparison, 7-class configuration, accelerometer data.}\label{tab:4}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{}}
 \toprule
 Strategy & Macro F1 & Recall & Precision & Accuracy \\
 \midrule
-Channel Attention Wrapper (used throughout) & \textbf{63.6\,$\pm$\,25.3\%} & \textbf{66.6\,$\pm$\,26.4\%} & \textbf{64.6\,$\pm$\,27.5\%} & \textbf{75.6\,$\pm$\,26.4\%} \\
+Channel Attention Wrapper & \textbf{63.6\,$\pm$\,25.3\%} & \textbf{66.6\,$\pm$\,26.4\%} & \textbf{64.6\,$\pm$\,27.5\%} & \textbf{75.6\,$\pm$\,26.4\%} \\
 CSformer-style shared attention & 54.8\,$\pm$\,22.1\% & 57.8\,$\pm$\,26.6\% & 55.2\,$\pm$\,24.0\% & 66.8\,$\pm$\,26.6\% \\
 MCformer-style mixed-channel embedding & 59.2\,$\pm$\,23.0\% & 63.3\,$\pm$\,26.3\% & 60.8\,$\pm$\,26.8\% & 69.9\,$\pm$\,26.3\% \\
 \bottomrule
 \end{tabular*}
 \end{table*}
 
-The Channel Attention Wrapper achieves the highest Macro F1. The MCformer-style mixed-channel embedding falls below even the ``no channel attention'' ablation (62.9\%), indicating that injecting cross-axis information statically at the embedding stage is detrimental here. CSformer-style shared attention trails furthest, because inserting new randomly initialized attention stages in every one of the 12 T5 blocks introduces far more untrained parameters than the sparser, every-n-th-block insertion of the Channel Attention Wrapper.
+To assess the cross-channel attention strategies described in Section~\ref{sec:3.2.3}, the proposed Channel Attention Wrapper is compared with CSformer-style shared attention and MCformer-style mixed-channel embedding. Each strategy is combined with selective RevIN, gravity tokens and MOMENT-1-base initialization, and is pre-trained on AICOS-HAR with its own Optuna-selected upstream hyperparameters. The downstream hyperparameters are fixed to those of the full model in the ablation study, so that differences reflect the attention design rather than fine-tuning. Table~\ref{tab:4} reports the results with accelerometer data on the seven-class configuration.
+
+The Channel Attention Wrapper achieves the highest Macro F1. The MCformer-style mixed-channel embedding falls below even the ``no channel attention'' ablation (62.9\%), indicating that injecting cross-axis information statically at the embedding stage is detrimental. CSformer-style shared attention trails furthest, likely because inserting new randomly initialized attention stages in every one of the 12 T5 blocks introduces far more untrained parameters than the sparser, every-n-th-block insertion of the Channel Attention Wrapper.
 
 \subsection{Fine-Tuning Results on AICOS-HAR}\label{sec:5.4}
 
-MOMENT-HAR is fine-tuned on AICOS-HAR with accelerometer data and with all ten channels of the four sensors. With all sensors, two sensor-handling configurations are evaluated, zero-fill, which uses all 5,231 acquisitions, and complete-sensors, which uses the 3,540 acquisitions where every modality is present. Under zero-fill, masked mean pooling and masked concatenation are compared as channel aggregation strategies. Each configuration is pre-trained and fine-tuned with its own upstream and downstream Optuna studies. Table~\ref{tab:5} summarizes the results.
-
-\begin{table*}[t]
+\begin{table*}[!t]
 \centering
 \caption{Fine-tuning results of MOMENT-HAR on AICOS-HAR with accelerometer data and with all sensors, 7-class configuration.}\label{tab:5}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcccc@{}}
@@ -327,81 +351,77 @@ Accelerometer & --- & 63.6\,$\pm$\,25.3\% & 66.6\,$\pm$\,26.4\% & 64.6\,$\pm$\,2
 \end{tabular*}
 \end{table*}
 
-MOMENT-HAR reaches 81.6\% Macro F1 in the complete-sensors configuration, 18.0 pp above its accelerometer-only result (63.6\%), showing that additional sensors supply complementary discriminative information. The zero-fill configuration is substantially weaker, limited by a bimodal representation problem in which the activations of absent channels conflate ``measuring zero'' with ``not recorded''. Even so, masked concatenation (65.0\%) still improves on the accelerometer-only result and clearly outperforms masked mean pooling (49.2\%), because it preserves each sensor's fixed position and gives the classification head an explicit missingness signal that mean pooling collapses.
+MOMENT-HAR is fine-tuned on AICOS-HAR with accelerometer data and with all ten channels of the four sensors. With all sensors, two sensor-handling configurations are evaluated, zero-fill, which uses all 5,231 acquisitions, and complete-sensors, which uses the 3,540 acquisitions where every modality is present. Under zero-fill, masked mean pooling and masked concatenation are compared as channel aggregation strategies. Each configuration is pre-trained and fine-tuned with its own upstream and downstream Optuna studies. Table~\ref{tab:5} summarizes the results.
+
+MOMENT-HAR reaches 81.6\% Macro F1 in the complete-sensors configuration, 18.0 pp above its accelerometer-only result (63.6\%), showing that additional sensors supply complementary discriminative information. The zero-fill configuration is substantially weaker, limited by a bimodal representation problem in which the activations of absent channels conflate ``measuring zero'' with ``not recorded''. Even so, masked concatenation (65.0\%) still improves on the accelerometer-only result and clearly outperforms masked mean pooling (49.2\%), because it preserves each sensor's fixed position and gives the classification head an explicit missingness signal that mean pooling collapses. The standard deviation of the per-class F1-scores also falls from 25.3\% to 9.9\%, so performance is spread more evenly across activities when all sensors are available, consistent with the gains on lift and lying down discussed in Section~\ref{sec:5.5}. With zero-fill, it rises again (19.6\% with masked concatenation and 28.9\% with masked mean pooling), suggesting that missing sensors, and the zero-filling used to represent them, leave some activities poorly recognized.
 
 \subsection{Baseline Comparison}\label{sec:5.5}
 
-MOMENT-HAR is then compared with the two baselines on the seven-class configuration. The self-supervised baseline is MonoSelfPAB with accelerometer data and the multi-sensor SelfPAB with all sensors, both pre-trained and fine-tuned on AICOS-HAR with their own Optuna studies. The classical baseline is the Random Forest on TSFEL features, the best classical model on AICOS-HAR, following \citet{Barandas2026b}. All models use the same subject-level train/test partition and folds, thus their results are directly comparable. Table~\ref{tab:6} reports Macro F1 with accelerometer data and with all sensors, and Figure~\ref{fig:3} shows the confusion matrices of MOMENT-HAR and the Random Forest.
 
-\begin{table}[t]
+MOMENT-HAR is then compared with the two baselines on the seven-class configuration. The self-supervised baseline is MonoSelfPAB with accelerometer data and the multi-sensor SelfPAB with all sensors, both pre-trained and fine-tuned on AICOS-HAR with their own Optuna studies. The classical baseline is the RF on TSFEL features, the best classical model on AICOS-HAR, following \citet{Barandas2026b}. All models use the same subject-level train/test partition and folds, so their results are directly comparable. Table~\ref{tab:6} reports Macro F1 with accelerometer data and with all sensors, and Figure~\ref{fig:3} shows the confusion matrices of MOMENT-HAR and the RF.
+
+\begin{table*}[!t]
 \centering
-\caption{Macro F1 of MOMENT-HAR and the baselines, 7-class configuration. With accelerometer data, SelfPAB corresponds to its single-sensor variant MonoSelfPAB, and with all sensors, MOMENT-HAR and SelfPAB use the complete-sensors configuration with every modality present.}\label{tab:6}
-\small\setlength{\tabcolsep}{4pt}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcc@{}}
+\caption{Macro F1 of MOMENT-HAR and the baselines, 7-class configuration. With accelerometer data, SelfPAB corresponds to its single-sensor variant MonoSelfPAB. With all sensors, the complete-sensors configuration is used. The RF is trained on TSFEL features.}\label{tab:6}
+\small\setlength{\tabcolsep}{16pt}
+\begin{tabular}{lcc}
 \toprule
-Model & Accelerometer & \makecell{All sensors\\(complete-sensors)} \\
+Model & Accelerometer & All sensors \\
 \midrule
-MOMENT-HAR & 63.6\,$\pm$\,25.3\% & 81.6\,$\pm$\,9.9\% \\
+MOMENT-HAR & 63.6\,$\pm$\,25.3\% & \underline{81.6\,$\pm$\,9.9\%} \\
 SelfPAB & 59.6\,$\pm$\,23.8\% & 59.1\,$\pm$\,22.0\% \\
-Random Forest (TSFEL) & \textbf{67.9\%} & \textbf{81.7\%} \\
+RF (TSFEL) & \textbf{67.9\%} & \textbf{81.7\%} \\
 \bottomrule
-\end{tabular*}
-\end{table}
+\end{tabular}
+\end{table*}
 
-Despite being adapted from a general-purpose time-series FM, MOMENT-HAR outperforms MonoSelfPAB on accelerometer data (63.6\% vs 59.6\%), even though MonoSelfPAB was purpose-built for accelerometer-based HAR. The Random Forest, however, leads MOMENT-HAR by 4.3 pp (67.9\%). The confusion matrices in Figure~\ref{fig:3}a and \ref{fig:3}b show that this gap comes mainly from two classes, lift (31.3\% vs 85.0\%) and lying down (36.5\% vs 68.0\%).
-
-\begin{figure*}[t]
+\begin{figure*}[!t]
 \centering
 \begin{tabular}{@{}cc@{}}
 \includegraphics[width=0.45\textwidth]{figs/fig3a_cm_moment_acc.pdf} &
 \includegraphics[width=0.45\textwidth]{figs/fig3b_cm_rf_acc.pdf} \\
-\small (a) MOMENT-HAR, accelerometer-only & \small (b) Random Forest, accelerometer-only \\[4pt]
+\small (a) MOMENT-HAR, accelerometer-only & \small (b) RF, accelerometer-only \\[4pt]
 \includegraphics[width=0.45\textwidth]{figs/fig3c_cm_moment_all.pdf} &
 \includegraphics[width=0.45\textwidth]{figs/fig3d_cm_rf_all.pdf} \\
-\small (c) MOMENT-HAR, all-sensors & \small (d) Random Forest, all-sensors
+\small (c) MOMENT-HAR, all-sensors & \small (d) RF, all-sensors
 \end{tabular}
-\caption{Seven-class confusion matrices (\%) of MOMENT-HAR and the Random Forest on AICOS-HAR, with accelerometer data (a, b) and with all sensors (c, d).}\label{fig:3}
+\caption{Seven-class confusion matrices (\%) of MOMENT-HAR and the RF on AICOS-HAR, with accelerometer data (a, b) and with all sensors (c, d).}\label{fig:3}
 \end{figure*}
 
-With all sensors, SelfPAB does not improve on its accelerometer-only result (59.1\% with complete sensors and 56.0\% with zero-fill, against 59.6\% with accelerometer data), so its gap to MOMENT-HAR widens from 4.0 pp to 22.5 pp with complete sensors. A likely reason is that SelfPAB flattens the spectrograms of all channels into a single feature vector per time frame, so additional sensors only widen its input rather than being modelled as separate channels, and zero-filled missing sensors are indistinguishable from real signals in this representation.
+Despite being adapted from a general-purpose TSFM, MOMENT-HAR outperforms MonoSelfPAB on accelerometer data (63.6\% vs 59.6\%), even though MonoSelfPAB was purpose-built for accelerometer-based HAR. The RF, however, leads MOMENT-HAR by 4.3 pp (67.9\%). The confusion matrices in Figure~\ref{fig:3}a and \ref{fig:3}b show that this gap comes mainly from two classes, lift (31.3\% vs 85.0\%) and lying down (36.5\% vs 68.0\%).
 
-Against the Random Forest, the 4.3 pp gap with accelerometer data narrows to 0.1 pp with all sensors (81.6\% vs 81.7\%). The confusion matrices in Figure~\ref{fig:3}c and \ref{fig:3}d show that the additional sensors resolve the two classes where MOMENT-HAR was weakest with accelerometer data (lift 31.3\% to 73.1\%, lying down 36.5\% to 84.1\%), while the Random Forest regresses on lift (85.0\% to 46.1\%).
+With all sensors, SelfPAB does not improve on its accelerometer-only result (59.1\% with complete sensors and 56.0\% with zero-fill, against 59.6\% with accelerometer data), so its gap to MOMENT-HAR widens from 4.0 pp to 22.5 pp with complete sensors. A likely reason is that SelfPAB flattens the spectrograms of all channels into a single feature vector per time frame, so additional sensors only widen its input rather than being modeled as separate channels, and zero-filled missing sensors are indistinguishable from real signals in this representation.
+
+Against the RF, the 4.3 pp gap with accelerometer data narrows to 0.1 pp with all sensors (81.6\% vs 81.7\%). The confusion matrices in Figure~\ref{fig:3}c and \ref{fig:3}d show that the additional sensors resolve the two classes where MOMENT-HAR was weakest with accelerometer data (lift 31.3\% to 73.1\%, lying down 36.5\% to 84.1\%), while the RF regresses on lift (85.0\% to 46.1\%).
 
 \subsection{Transfer to Clinical Datasets}\label{sec:5.6}
 
-The first transfer experiment evaluates four-class clinical classification on the two independent cohorts. The MSK Gait Dataset separates healthy participants from those with ACL injury, hip OA and knee OA, and COTIDIANA separates healthy controls from patients with OA, psoriatic arthritis and RA. In both datasets, each pair of trial and sensor position is treated as an independent nine-channel acquisition, resampled to 25 Hz to match AICOS-HAR. All three transfer strategies start from the same MOMENT-HAR checkpoint pre-trained on AICOS-HAR with IMU data, each dataset has its own downstream Optuna study. Table~\ref{tab:7} reports the results for Full Transfer, Direct Transfer and Frozen Transfer.
-
-\begin{table*}[t]
+\begin{table*}[!t]
 \centering
-\caption{Clinical dataset results across transfer strategies.}\label{tab:7}
+\caption{Clinical dataset results across transfer strategies, all starting from the MOMENT-HAR checkpoint pre-trained on AICOS-HAR with IMU data. Full Transfer continues upstream pre-training on the target dataset before fine-tuning the encoder and head, Direct Transfer fine-tunes the checkpoint directly on the target dataset, and Frozen Transfer trains only the MLP head on the frozen encoder.}\label{tab:7}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcccc@{}}
 \toprule
 Dataset & Strategy & Macro F1 & Recall & Precision & Accuracy \\
 \midrule
 \multirow{3}{*}{MSK Gait} & Full Transfer & 96.6\,$\pm$\,1.1\% & 96.2\,$\pm$\,2.5\% & 97.1\,$\pm$\,1.9\% & 97.3\,$\pm$\,2.5\% \\
- & Direct Transfer (best) & \textbf{97.7\,$\pm$\,0.6\%} & \textbf{97.3\,$\pm$\,1.5\%} & \textbf{98.1\,$\pm$\,1.5\%} & \textbf{98.0\,$\pm$\,1.5\%} \\
+ & Direct Transfer & \textbf{97.7\,$\pm$\,0.6\%} & \textbf{97.3\,$\pm$\,1.5\%} & \textbf{98.1\,$\pm$\,1.5\%} & \textbf{98.0\,$\pm$\,1.5\%} \\
  & Frozen Transfer & 59.8\,$\pm$\,19.0\% & 61.7\,$\pm$\,14.0\% & 59.6\,$\pm$\,24.1\% & 70.6\,$\pm$\,14.0\% \\
 \midrule
-\multirow{3}{*}{COTIDIANA} & Full Transfer (best) & \textbf{99.8\,$\pm$\,0.2\%} & \textbf{99.8\,$\pm$\,0.4\%} & \textbf{99.8\,$\pm$\,0.3\%} & \textbf{99.9\,$\pm$\,0.4\%} \\
+\multirow{3}{*}{COTIDIANA} & Full Transfer & \textbf{99.8\,$\pm$\,0.2\%} & \textbf{99.8\,$\pm$\,0.4\%} & \textbf{99.8\,$\pm$\,0.3\%} & \textbf{99.9\,$\pm$\,0.4\%} \\
  & Direct Transfer & 97.8\,$\pm$\,0.7\% & 98.1\,$\pm$\,1.4\% & 97.5\,$\pm$\,2.5\% & 97.8\,$\pm$\,1.4\% \\
  & Frozen Transfer & 77.2\,$\pm$\,4.7\% & 75.0\,$\pm$\,9.9\% & 81.0\,$\pm$\,9.4\% & 79.0\,$\pm$\,9.9\% \\
 \bottomrule
 \end{tabular*}
 \end{table*}
 
-The Full Transfer strategy achieves very strong results on both datasets, confirming that MOMENT-HAR representations transfer well to independent clinical gait and mobility classification tasks that differ substantially from AICOS-HAR's own daily-activity labels. Direct Transfer, which skips dataset-specific upstream pre-training entirely, matches or nearly matches Full Transfer on both datasets at a markedly lower cost. Frozen Transfer falls well behind both fully fine-tuned strategies on both datasets, indicating that AICOS-HAR-pre-trained representations alone are not sufficiently specific to either clinical context and require downstream adaptation, so unfreezing the encoder remains necessary.
-
-\subsection{Cross-Dataset Generalization}\label{sec:5.7}
-
-The second transfer experiment tests the pre-trained representations on the 14 public HAR datasets, which differ from AICOS-HAR in devices, placements and protocols. All datasets, including AICOS-HAR itself, use the shared five-class taxonomy and the same windowing as AICOS-HAR pre-training. Three strategies are compared, ranging from Full Fine-Tuning of the encoder and a new head on each dataset, through Head-Only Fine-Tuning of the head for 30 epochs, to Zero-Shot use of the best AICOS-HAR downstream checkpoint without retraining, with a dedicated downstream Optuna study per dataset. The classical reference is the best per-dataset model of \citet{Barandas2026b}, evaluated on each dataset's own test set, which is comparable to Full Fine-Tuning, and cross-dataset after training on AICOS-HAR, which is comparable to Zero-Shot. The study uses accelerometer data for all datasets and is repeated with accelerometer, gyroscope and magnetometer data on the six datasets that provide all three. Table~\ref{tab:8} reports the accelerometer results.
-
-\begin{table*}[t]
+\begin{table*}[!t]
 \centering
-\caption{Cross-dataset generalization results (Macro F1) on accelerometer data and per-dataset test sets, including the best-performing classical model per dataset.}\label{tab:8}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccclcc@{}}
+\caption{Cross-dataset generalization results (Macro F1) with accelerometer data on each dataset's test set. For MOMENT-HAR, Zero-Shot applies the checkpoint fine-tuned on AICOS-HAR without retraining, Head-Only FT retrains only the MLP head on its frozen encoder, and Full FT fine-tunes the encoder and a new head on the target dataset. For classical ML, Model is the best per-dataset classifier of \citet{Barandas2026b} on TSFEL features (RF, KNN, DT, SVM or NB), trained on the target dataset (Own-Dataset) or trained on AICOS-HAR and applied without retraining (Cross-Dataset Inf.). Zero-Shot is therefore comparable to Cross-Dataset Inf., and Full FT to Own-Dataset.}\label{tab:8}
+\small\setlength{\tabcolsep}{7pt}
+\begin{tabular}{lccc@{\hspace{0.8cm}}lcc}
 \toprule
  & \multicolumn{3}{c}{MOMENT-HAR} & \multicolumn{3}{c}{Classical ML} \\
-\cmidrule(lr){2-4}\cmidrule(l){5-7}
+\cmidrule(l{7pt}r{0.8cm}){2-4}\cmidrule(l{0pt}r{7pt}){5-7}
 Dataset & Zero-Shot & Head-Only FT & Full FT & Model & Own-Dataset & Cross-Dataset Inf. \\
 \midrule
 AICOS-HAR & --- & --- & \textbf{76.9\%} & RF & 71.7\% & --- \\
@@ -422,49 +442,67 @@ WISDM & 16.9\% & 83.5\% & \textbf{94.3\%} & RF & 87.8\% & 74.4\% \\
 \midrule
 Average & 16.8\% & 70.2\% & 79.3\% & --- & 76.3\% & 53.2\% \\
 \bottomrule
-\end{tabular*}
+\end{tabular}
 \end{table*}
 
-Full Fine-Tuning surpasses the per-dataset classical ML approach on 12 of the 15 datasets and on average (79.3\% vs 76.3\%), with the largest gains on PAMAP2 (88.4\% vs 69.1\%) and KuHAR (90.8\% vs 80.5\%), falling short only on CHARM, MHEALTH and Shoaib13. On AICOS-HAR itself, the five-class taxonomy excludes lift and lying down, the two classes that limited MOMENT-HAR in the seven-class setting, and MOMENT-HAR now leads the Random Forest (76.9\% vs 71.7\%).
+The first transfer experiment evaluates four-class clinical classification on the two independent cohorts. The MSK Gait Dataset separates healthy participants from those with ACL injury, hip OA and knee OA, and COTIDIANA separates healthy controls from patients with OA, psoriatic arthritis and RA. In both datasets, each pair of trial and sensor position is treated as an independent nine-channel acquisition, resampled to 25 Hz to match AICOS-HAR. All three transfer strategies start from the same MOMENT-HAR checkpoint pre-trained on AICOS-HAR with IMU data, and each dataset has its own downstream Optuna study. Table~\ref{tab:7} reports the results for Full Transfer, Direct Transfer and Frozen Transfer.
+
+Both fully fine-tuned strategies achieve very strong results on both datasets, confirming that MOMENT-HAR representations transfer well to independent clinical gait and mobility classification tasks that differ substantially from AICOS-HAR's own daily-activity labels. Direct Transfer, which skips dataset-specific upstream pre-training entirely, slightly exceeds Full Transfer on the MSK Gait Dataset (97.7\% vs 96.6\%) and comes close on COTIDIANA (97.8\% vs 99.8\%), at a markedly lower cost. Frozen Transfer falls well behind both fully fine-tuned strategies on both datasets, indicating that representations pre-trained on AICOS-HAR alone are not sufficiently specific to either clinical context and require downstream adaptation, so unfreezing the encoder remains necessary.
+
+\subsection{Cross-Dataset Generalization}\label{sec:5.7}
+
+
+The second transfer experiment tests the pre-trained representations on the 14 public HAR datasets, which differ from AICOS-HAR in devices, placements and protocols. All datasets, including AICOS-HAR itself, use the shared five-class taxonomy and the same windowing as AICOS-HAR pre-training. Three strategies are compared, ranging from Full Fine-Tuning of the encoder and a new head on each dataset, through Head-Only Fine-Tuning of the head for 30 epochs, to Zero-Shot use of the best AICOS-HAR downstream checkpoint without retraining, with a dedicated downstream Optuna study per dataset. The classical reference is the best per-dataset model of \citet{Barandas2026b}, evaluated on each dataset's own test set, which is comparable to Full Fine-Tuning, and cross-dataset after training on AICOS-HAR, which is comparable to Zero-Shot. The study uses accelerometer data for all datasets and is repeated with accelerometer, gyroscope and magnetometer data on the six datasets that provide all three. Tables~\ref{tab:8} and~\ref{tab:8imu} report the accelerometer and IMU results, respectively.
+
+\begin{table*}[!t]
+\centering
+\caption{Cross-dataset generalization results (Macro F1) with accelerometer, gyroscope and magnetometer data, on the six public datasets that provide all three sensors. Strategies are as in Table~\ref{tab:8}, using the MOMENT-HAR checkpoint pre-trained on AICOS-HAR with IMU data. The classical ML results are for the RF only, on TSFEL features \citep{Barandas2026b}.}\label{tab:8imu}
+\small\setlength{\tabcolsep}{7pt}
+\begin{tabular}{lccc@{\hspace{0.8cm}}cc}
+\toprule
+ & \multicolumn{3}{c}{MOMENT-HAR} & \multicolumn{2}{c}{Classical ML} \\
+\cmidrule(l{7pt}r{0.8cm}){2-4}\cmidrule(l{0pt}r{7pt}){5-6}
+Dataset & Zero-Shot & Head-Only FT & Full FT & Own-Dataset & Cross-Dataset Inf. \\
+\midrule
+AICOS-HAR & --- & --- & \textbf{77.4\%} & 77.0\% & --- \\
+DailySports & 20.1\% & 95.2\% & \textbf{98.3\%} & 95.3\% & 62.6\% \\
+MHEALTH & 10.7\% & 90.8\% & 85.6\% & \textbf{90.2\%} & 45.2\% \\
+PAMAP2 & 19.4\% & 83.7\% & \textbf{88.6\%} & 78.8\% & 41.5\% \\
+RealWorld & 14.9\% & 77.1\% & \textbf{80.2\%} & 77.4\% & 47.9\% \\
+Shoaib13 & 14.9\% & 58.7\% & 65.2\% & \textbf{70.7\%} & 67.3\% \\
+Shoaib16 & 18.6\% & 94.8\% & \textbf{96.5\%} & 94.2\% & 73.2\% \\
+\midrule
+Average & 16.4\% & 83.4\% & 84.5\% & 83.4\% & 56.3\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Full Fine-Tuning surpasses the per-dataset classical ML approach on 12 of the 15 datasets and on average (79.3\% vs 76.3\%), with the largest gains on PAMAP2 (88.4\% vs 69.1\%) and KuHAR (90.8\% vs 80.5\%), falling short only on CHARM, MHEALTH and Shoaib13. On AICOS-HAR itself, the five-class taxonomy excludes lift and lying down, the two classes that limited MOMENT-HAR in the seven-class setting, and MOMENT-HAR now leads the RF (76.9\% vs 71.7\%).
 
 Zero-Shot transfer, applying the AICOS-HAR downstream checkpoint directly without retraining, is substantially weaker on every dataset, averaging 16.8\%, roughly a third of the 53.2\% obtained by the classical models under the same cross-dataset protocol.
 
 Head-Only Fine-Tuning, which retrains only the classification head on the frozen encoder, reaches 70.2\% on average, 9.1 pp below Full Fine-Tuning, indicating that the pre-trained representations remain largely discriminative across datasets and that most of the zero-shot gap lies in the classification head rather than in the encoder.
 
-On the subset of six public datasets that provide accelerometer, gyroscope and magnetometer data, adding the two extra sensors yields only a modest average gain under Full Fine-Tuning (79.3\% to 84.5\%), markedly smaller than the 18.0 pp gain observed on AICOS-HAR with all four sensors. This could be due to the shared five-class taxonomy depending less on gyroscope and magnetometer information, and to the barometer being unavailable in these datasets.
+On the six public datasets that provide accelerometer, gyroscope and magnetometer data (Table~\ref{tab:8imu}), the IMU results follow the same pattern. Full Fine-Tuning surpasses the RF on five of the seven datasets, MHEALTH and Shoaib13 again being the exceptions, Head-Only Fine-Tuning recovers most of the gap (83.4\%) and Zero-Shot remains weak (16.4\%). Over these seven datasets, adding the two extra sensors raises the Full Fine-Tuning average only modestly, from 82.0\% with accelerometer data to 84.5\%, markedly smaller than the 18.0 pp gain from all four sensors in the seven-class AICOS-HAR setting. On AICOS-HAR itself, the gain in the five-class taxonomy is only 0.5 pp (76.9\% to 77.4\%), possibly because the shared taxonomy, which excludes lift and lying down, depends less on gyroscope and magnetometer information, and because the barometer is unavailable in these datasets.
 
 \subsection{Data Efficiency}\label{sec:5.8}
 
-Because labeled data is scarce in clinical practice, the last experiment examines how much labeled data is needed to approach full-data performance. Each training set is progressively subsampled from 1\% to 100\% of its windows and the model is fine-tuned on each subset. The experiment is run for MOMENT-HAR with complete sensors on AICOS-HAR and for Full Transfer on the MSK Gait Dataset and COTIDIANA, and Figure~\ref{fig:4} shows the resulting curves.
-
-With all sensors, most of MOMENT-HAR's discriminative signal is captured well before the full training set is used, with performance already close to the full-data result at 32\% of training windows (Figure~\ref{fig:4}a). On the clinical datasets, Full Transfer reaches most of its full-data performance on the MSK Gait Dataset by 16\% of the training set (Figure~\ref{fig:4}b), while COTIDIANA requires 32\% and shows a sharper transition between 16\% and 32\% (Figure~\ref{fig:4}c).
-
-\begin{figure*}[t]
+\begin{figure*}[!t]
 \centering
 \begin{tabular}{@{}ccc@{}}
-\includegraphics[width=0.31\textwidth]{figs/fig4a_data_eff_aicos.pdf} &
-\includegraphics[width=0.31\textwidth]{figs/fig4b_data_eff_msk.pdf} &
-\includegraphics[width=0.31\textwidth]{figs/fig4c_data_eff_cotidiana.pdf} \\
+\includegraphics[trim=0 0.75cm 0 0, clip, width=0.31\textwidth]{figs/fig4a_data_eff_aicos.pdf} &
+\includegraphics[trim=0 0.75cm 0 0, clip, width=0.31\textwidth]{figs/fig4b_data_eff_msk.pdf} &
+\includegraphics[trim=0 0.75cm 0 0, clip, width=0.31\textwidth]{figs/fig4c_data_eff_cotidiana.pdf} \\
 \small \makecell{(a) AICOS-HAR, MOMENT-HAR\\with complete sensors} & \small \makecell{(b) MSK Gait Dataset,\\Full Transfer} & \small \makecell{(c) COTIDIANA,\\Full Transfer}
 \end{tabular}
 \caption{Few-shot data efficiency curves, Macro F1 vs. percentage of training windows used.}\label{fig:4}
 \end{figure*}
 
+The last experiment measures how performance depends on the amount of labeled training data, which are scarce and costly to obtain in clinical practice. Each training set is progressively subsampled from 1\% to 100\% of its windows and the model is fine-tuned on each subset. The experiment is run for MOMENT-HAR with complete sensors on AICOS-HAR and for Full Transfer on the MSK Gait Dataset and COTIDIANA, and Figure~\ref{fig:4} shows the resulting curves.
+
+With all sensors, most of MOMENT-HAR's discriminative signal is captured well before the full training set is used, with performance already close to the full-data result at 32\% of training windows (Figure~\ref{fig:4}a). On the clinical datasets, Full Transfer likewise approaches its full-data performance with 32\% of the training set (Figure~\ref{fig:4}b,c), with a sharper transition between 16\% and 32\% on COTIDIANA (Figure~\ref{fig:4}c).
+
 \section{Discussion}\label{sec:6}
-
-Taken together, the results show that a general-purpose time-series FM, pre-trained without inertial signals in mind, can be adapted to outperform a domain-specific self-supervised model, SelfPAB, on inertial HAR. Regarding the adaptations made, the ablation study shows that recovering the gravity-related mean matters most, as selective RevIN and gravity tokens each recover part of the cue that standard RevIN discards, and together they account for the largest architectural gains after staged unfreezing.
-
-The comparison of cross-channel attention designs shows that static concatenation at the embedding stage (MCformer-style) performs worse than no channel modeling, and that introducing attention in every encoder block with several new parameters (CSformer-style) degrades results further, a pattern that mirrors the staged-unfreezing ablation and suggests that both designs perturb the pre-trained temporal representations too strongly. New cross-channel capacity should therefore be introduced sparingly and trained gradually relative to the pre-trained backbone. This comparison was, however, made only with accelerometer data and a single backbone (MOMENT-1-base), so whether these findings hold, or whether cross-channel attention yields larger gains, with all sensors, in the clinical setting or for other backbones remains to be tested.
-
-The comparison with the baselines points to robustness to the sensor configuration as the main practical advantage of MOMENT-HAR. With accelerometer data alone, the Random Forest. Part of this advantage likely reflects TSFEL features used to train the Random Forest, engineered with full knowledge of the AICOS-HAR activity set, encoding domain priors MOMENT must otherwise learn from raw data. Once all sensors are added, MOMENT-HAR matches the Random Forest, likely because it learns its representation from the raw signal of each of the ten channels and can therefore extract whatever information the new sensors carry, whereas TSFEL describes every additional channel with the same predefined set of features.
-
-The same design makes MOMENT-HAR robust to missing sensors. With masked concatenation, it can train on all acquisitions, including the roughly one third with absent modalities, and still improves on its accelerometer-only result, since the channel mask distinguishes a missing sensor from a true zero measurement. The Random Forest, in contrast, requires complete acquisitions. This matters for real-world and clinical monitoring, where the available sensors vary across devices, as the 87 smartphones of 46 models in AICOS-HAR illustrate, with the barometer missing from about 29\% of acquisitions. A model that tolerates missing sensors and improves as more become available is easier to deploy across patients' own devices than one tied to a fixed feature set.
-
-The transfer results reveal a clear asymmetry between fine-tuned and zero-shot reuse. Fine-tuned transfer to clinical pathology classification and to public HAR datasets is strong and often exceeds per-dataset classical baselines, whereas zero-shot transfer is uniformly weak, below even hand-crafted features applied across datasets. Since retraining only the classification head recovers most of the fully fine-tuned performance, AICOS-HAR pre-training yields an encoder that is efficient to adapt rather than a model that is immediately reusable, and the head is the main obstacle to reuse without retraining. In practice, a checkpoint pre-trained on a large, heterogeneous HAR corpus is best treated as a starting point for lightweight adaptation at each new clinical site or device cohort, and pre-training on several datasets jointly, or on larger and more heterogeneous inertial corpora, may narrow this gap. The clinical results also call for some caution. Both cohorts are much smaller than AICOS-HAR, which likely explains why continued pre-training brought little benefit over direct fine-tuning, and both were collected under controlled, cross-sectional protocols, so validation on longitudinal and free-living data is needed before clinical deployment.
-
-The data-efficiency results support the same practical argument. With all sensors, MOMENT-HAR approaches its full-data performance on AICOS-HAR with about a third of the labeled training windows, and on the clinical datasets Full Transfer needs 16\% (MSK Gait) to 32\% (COTIDIANA) of the training set, which matters in clinical settings where annotation is expensive.
-
-To place these results in a wider context, Table~\ref{tab:9} lists F1-scores reported by SSL HAR studies on public datasets that overlap with the cross-dataset study. These studies use different splits, label sets and protocols, so the comparison is indicative only. Fully fine-tuned MOMENT-HAR achieves higher scores on PAMAP2 and USC-HAD, similar scores on MotionSense and lower scores on RealWorld, although its five-class taxonomy differs from the label sets used in those studies.
 
 \begin{table*}[t]
 \centering
@@ -473,22 +511,37 @@ To place these results in a wider context, Table~\ref{tab:9} lists F1-scores rep
 \toprule
 Dataset & Method & F1 & Sensors & Protocol \\
 \midrule
-MotionSense & LIMU-GRU \citep{Xu2021} & 89.9\% & Acc, Gyr & 80/10/10 split, 1\% labels \\
-MotionSense & MobileHART \citep{Ek2023} & 98.5\% & Acc, Gyr & Not stated \\
-RealWorld & MobileHART \citep{Ek2023} & 95.2\% & Acc, Gyr & Not stated \\
-RealWorld & SelfPAB \citep{LogacjovHerland2024} & 93.6\,$\pm$\,1.8\% & Acc & 5-fold CV \\
-PAMAP2 & SelfPAB \citep{LogacjovHerland2024} & 85.6\,$\pm$\,4.2\% & Acc & 5-fold CV \\
-USC-HAD & MonoSelfPAB \citep{Logacjov2024} & 63.3\,$\pm$\,6.4\% & Acc & 5-fold CV \\
-USC-HAD & CSSHAR \citep{Khaertdinov2021} & 57.8\% & Acc & Pre-trained on MobiAct \\
+MotionSense & LIMU-GRU \citep{Xu2021} & 89.9\% & ACC, GYR & 80/10/10 split, 1\% labels \\
+MotionSense & MobileHART \citep{Ek2023} & 98.5\% & ACC, GYR & Not stated \\
+RealWorld & MobileHART \citep{Ek2023} & 95.2\% & ACC, GYR & Not stated \\
+RealWorld & SelfPAB \citep{LogacjovHerland2024} & 93.6\,$\pm$\,1.8\% & ACC & 5-fold CV \\
+PAMAP2 & SelfPAB \citep{LogacjovHerland2024} & 85.6\,$\pm$\,4.2\% & ACC & 5-fold CV \\
+USC-HAD & MonoSelfPAB \citep{Logacjov2024} & 63.3\,$\pm$\,6.4\% & ACC & 5-fold CV \\
+USC-HAD & CSSHAR \citep{Khaertdinov2021} & 57.8\% & ACC & Pre-trained on MobiAct \\
 \bottomrule
 \end{tabular*}
 \end{table*}
+
+Taken together, the results show that a general-purpose TSFM, pre-trained without inertial signals in mind, can be adapted to outperform a domain-specific self-supervised model, SelfPAB, on inertial HAR. Regarding the adaptations made, the ablation study shows that recovering the gravity-related mean matters most, as selective RevIN and gravity tokens each recover part of the cue that standard RevIN discards, and together they account for the largest architectural gains after staged unfreezing.
+
+The comparison of cross-channel attention designs shows that static concatenation at the embedding stage (MCformer-style) performs worse than no channel modeling, and that introducing attention in every encoder block with many new parameters (CSformer-style) degrades results further, a pattern that mirrors the staged-unfreezing ablation and suggests that both designs perturb the pre-trained temporal representations too strongly. New cross-channel capacity should therefore be introduced sparingly and trained gradually relative to the pre-trained backbone.
+
+The comparison with the baselines points to robustness to the sensor configuration as the main practical advantage of MOMENT-HAR. With accelerometer data alone, the RF outperforms MOMENT-HAR. This edge likely reflects the TSFEL features \citep{Barandas2020} used to train the RF, which are computed from the AICOS-HAR training set and summarize each window with statistical, temporal and spectral descriptors designed from domain knowledge, encoding priors that MOMENT must otherwise learn from raw data. Once all sensors are added, MOMENT-HAR matches the RF, plausibly because it learns its representation from the raw signal of each of the ten channels and can therefore extract whatever information the new sensors carry, whereas TSFEL describes every additional channel with the same predefined set of features.
+
+The same design also allows MOMENT-HAR to handle missing sensors, although with markedly weaker performance than when using complete acquisitions. With masked concatenation, it can train on all acquisitions, including the roughly one third with absent modalities, and improves slightly on its accelerometer-only result, but falls well short of the complete-sensors configuration. The RF, in contrast, requires complete acquisitions. This matters for real-world and clinical monitoring, where the available sensors vary across devices, as the 87 smartphones of 46 models in AICOS-HAR illustrate, with the barometer missing from about 29\% of acquisitions. A model that tolerates missing sensors and improves as more become available is easier to deploy across devices than one tied to a fixed feature set.
+
+The transfer results reveal a clear asymmetry between fine-tuned and zero-shot reuse. Fine-tuned transfer to clinical pathology classification and to public HAR datasets is strong and often exceeds per-dataset classical baselines, whereas zero-shot transfer is uniformly weak, below even hand-crafted features applied across datasets. Since retraining only the classification head recovers most of the fully fine-tuned performance, AICOS-HAR pre-training yields an encoder that is efficient to adapt rather than a model that is immediately reusable, and the head is the main obstacle to reuse without retraining. In practice, a checkpoint pre-trained on a large, heterogeneous HAR corpus is best treated as a starting point for lightweight adaptation at each new clinical site or device cohort, and pre-training on several datasets jointly, or on larger and more heterogeneous inertial corpora, may narrow this gap. The clinical results also call for some caution. Both cohorts are much smaller than AICOS-HAR, which likely explains why continued pre-training brought little benefit over direct fine-tuning, and both were collected under controlled, cross-sectional protocols, so validation on longitudinal and free-living data is needed before clinical deployment.
+
+The data-efficiency results support the same practical argument. With all sensors, MOMENT-HAR approaches its full-data performance on AICOS-HAR with about a third of the labeled training windows, and on the clinical datasets Full Transfer needs only 32\% of the training set, which matters in clinical settings where annotation is expensive.
+
+To place these results in a wider context, Table~\ref{tab:9} lists F1-scores reported by SSL HAR studies on public datasets that overlap with the cross-dataset study. These studies use different splits, label sets and protocols, so the comparison is indicative only. Fully fine-tuned MOMENT-HAR achieves higher scores on PAMAP2 and USC-HAD, similar scores on MotionSense and lower scores on RealWorld, although its five-class taxonomy differs from the label sets used in those studies.
+
 
 Finally, the modest size of several ablation effects leaves open whether the adapted encoder learns task-specific, physiologically meaningful representations or a largely generic embedding that fine-tuning only reshapes. Attention-map analysis and direct probing of the representation space are natural next steps, both to answer this question and to build the trust required for clinical use.
 
 \section{Conclusion}\label{sec:7}
 
-This paper proposed MOMENT-HAR, a MOMENT-based model adapted to inertial HAR and MSK gait classification, and evaluated it against SelfPAB and a classical ML baselines on hand-crafted features under a matched protocol. A selective RevIN variant, gravity tokens and a sparsely inserted cross-channel attention wrapper adapted MOMENT to inertial data, each contributing positively and most strongly in combination. MOMENT-HAR outperformed SelfPAB with accelerometer data and by a wide margin with all sensors, where it matched the classical baseline while handling missing sensors explicitly. Its representations transferred well to two independent clinical cohorts and to 14 public HAR datasets after fine-tuning, while reuse without fine-tuning (zero-shot) remained weak, which identifies the classification head as the main obstacle. General-purpose time-series FMs adapted to the physics of inertial signals therefore offer a practical starting point for MSK monitoring, and validation on larger, longitudinal and free-living clinical data is the next step towards deployment.
+This paper proposed MOMENT-HAR, a MOMENT-based model adapted to inertial HAR and MSK gait classification, and evaluated it against SelfPAB and a classical ML baseline on hand-crafted features under a matched protocol. A selective RevIN variant, gravity tokens and a sparsely inserted Channel Attention Wrapper adapted MOMENT to inertial data, each contributing positively and most strongly in combination. MOMENT-HAR outperformed SelfPAB with accelerometer data and by a wide margin with all sensors, where it matched the classical baseline, and it can also handle missing sensors explicitly, although with lower performance than with complete acquisitions. Its representations transferred well to two independent clinical cohorts and to 14 public HAR datasets after fine-tuning, while reuse without fine-tuning (zero-shot) remained weak, which identifies the classification head as the main obstacle. General-purpose TSFMs adapted to the physics of inertial signals therefore offer a practical starting point for MSK monitoring, and validation on larger, longitudinal and free-living clinical data is the next step towards deployment.
 
 \section*{Data availability}
 
@@ -496,7 +549,7 @@ AICOS-HAR is available from Zenodo \citep{Barandas2026a}. The clinical and publi
 
 \section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
 
-During the preparation of this work the authors used Claude Sonnet 5 and Gemini 3.1 Pro to assist with structuring, grammatical review and summarization. These tools acted solely as assistants, the authors critically reviewed all AI-generated output and take full responsibility for the content of this work.
+During the preparation of this work, the authors used Gemini 3.1 Pro to assist with structuring, grammatical review and summarization. This tool acted solely as an assistant, and the authors critically reviewed all AI-generated output and take full responsibility for the content of this work.
 
 \bibliographystyle{cas-model2-names}
 \bibliography{references}

@@ -11,8 +11,4 @@ Files
   Elsevier els-cas-templates v2.3 (unchanged)
 - `main.bbl`: keep it in the submission archive, Elsevier asks for it
 
-To do before submission (marked TODO in main.tex)
-- author list, affiliations, ORCIDs
-- highlights (3 to 5 bullets, at most 85 characters each)
-
 Labels follow the Word numbering: `sec:3.2.1`, `tab:1`...`tab:9`, `fig:1`...`fig:4`, `eq:1`.
